@@ -325,7 +325,7 @@ Defaults are the design's proposals, not confirmed.
 - **Repository:** [`services/client`](https://github.com/M1XaM/kahoots-client), React / Vite, served
   by nginx. Runs from `docker-compose.client.yml`, which includes the whole backend.
 - **Image:** [`mixam052/kahoots-client`](https://hub.docker.com/r/mixam052/kahoots-client), version
-  set by `CLIENT_SERVICE_TAG` (currently `2`).
+  set by `CLIENT_SERVICE_TAG` (currently `5`, the lab number).
 - **Talks to:** the Gateway only. The browser calls the client's own `/api`, which nginx proxies
   to `http://gateway:8080`, so no service is reached directly.
 - **Has:** one page per service, a status page for all of them, and the gateway's access rules
@@ -484,10 +484,12 @@ Defaults are the design's proposals, not confirmed.
 ### Base Service
 
 - **Image:** [`mixam052/kahoots-base-service`](https://hub.docker.com/r/mixam052/kahoots-base-service),
-  version set by `BASE_SERVICE_TAG` (currently `4`), `BASE_REPLICAS` (2) replicas.
+  version set by `BASE_SERVICE_TAG` (currently `5`, the lab number; the Kiki reward saga needs it), `BASE_REPLICAS` (2) replicas.
 - **Needs:** its own Postgres (`base-db`, started by compose); password defaults to `qwerty`, override with `BASE_POSTGRES_PASSWORD`.
-- **Talks to:** Resource, World and Player through the message broker over gRPC (`Broker.Call` on
-  `broker:8092`; `BASE_BROKER_TRANSPORT=http` uses `/call/{service}/...`). Until they run, spending
+- **Talks to:** Resource and World through the message broker over gRPC (`Broker.Call` on
+  `broker:8092`; `BASE_BROKER_TRANSPORT=http` uses `/call/{service}/...`), and the gateway's saga
+  coordinator for Kiki's reward (`/call/gateway/sagas/spend-for-item`: Resource reserve → Player add
+  item → Resource commit, keyed by the feed's `Idempotency-Key`). Until they run, spending
   endpoints (upgrades, barricades, Kiki) return `503 SERVICE_UNAVAILABLE`; reading and creating bases
   work on their own. The broker calls Base back over gRPC (`broker.v1.Endpoint` on port 9087,
   registered as `grpc_url`) and delivers the `player.registered` topic, declared in its Discovery
@@ -507,13 +509,16 @@ Defaults are the design's proposals, not confirmed.
 ### Crafting Service
 
 - **Image:** [`mixam052/kahoots-crafting-service`](https://hub.docker.com/r/mixam052/kahoots-crafting-service),
-  version set by `CRAFTING_SERVICE_TAG` (currently `4`), `CRAFTING_REPLICAS` (2) replicas.
+  version set by `CRAFTING_SERVICE_TAG` (currently `5`, the lab number; the craft saga needs it), `CRAFTING_REPLICAS` (2) replicas.
 - **Needs:** its own Postgres (`crafting-db`, started by compose); password defaults to `qwerty`, override with `CRAFTING_POSTGRES_PASSWORD`.
   Seeded from [`db/crafting-service/init.sql`](db/crafting-service/init.sql) with five recipes
   (two gated: one by level, one by a passed math exam and the Math Wing); their output items are
   seeded into Player's catalogue by [`db/player-service/init.sql`](db/player-service/init.sql).
-- **Talks to:** Resource and Player through the message broker over gRPC, like Base. Until they run,
-  crafting returns `503 SERVICE_UNAVAILABLE`; recipes and availability work on their own. The broker
+- **Talks to:** Player (levels) through the message broker over gRPC, like Base. A craft is the
+  gateway's `spend-for-item` saga (`/call/gateway/sagas/spend-for-item`: Resource reserve → Player add
+  item → Resource commit, keyed by the craft's `Idempotency-Key`); the craft record is written once the
+  saga completed, under its id. Until they run, crafting returns `503 SERVICE_UNAVAILABLE`; recipes and
+  availability work on their own. The broker
   calls it back over gRPC (port 9088) and delivers the `player.leveled_up`, `exam.completed` and
   `world.wing_unlocked` topics to track levels, passed subjects and unlocked wings.
 - **Limits:** `CRAFTING_TASK_TIMEOUT_MS` (`408`) and `CRAFTING_MAX_CONCURRENT_TASKS` (`429`), per replica.
@@ -638,6 +643,11 @@ curl -X POST localhost:8080/sagas/spend-for-item -H 'X-Internal-Key: changeme' -
 curl -H 'X-Internal-Key: changeme' localhost:8080/sagas/$KEY      # every step it tried
 ```
 
+- **Started by services:** Crafting's `POST /crafting/crafts` and Base's Kiki reward start
+  `spend-for-item` with the client's `Idempotency-Key` as the saga id, so a retried craft finds the same
+  saga and nothing is spent twice. A refused reserve answers `409 INSUFFICIENT_RESOURCES`, a refused
+  delivery `409 DELIVERY_FAILED` (Kiki: `REWARD_DELIVERY_FAILED`), an undecided saga `202`. The Postman
+  requests `Craft Saga - Latest Sagas` and `Craft Saga - Log` show the saga of the last craft.
 - **Compensation:** an unknown `itemId` makes Player refuse, and the reservation is released (`409`, `compensated`).
 - **Retries:** `docker compose stop player`, start a `tourist-attack`, start Player again within its five tries
   (about 15 s): the saga completes. Left stopped, what was stolen is refunded.
