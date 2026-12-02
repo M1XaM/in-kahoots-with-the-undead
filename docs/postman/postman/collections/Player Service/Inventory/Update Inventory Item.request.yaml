@@ -1,0 +1,16 @@
+name: Update Inventory Item
+$kind: http-request
+method: PUT
+url: "{{baseUrl}}/players/{{playerId}}/inventory/coffee"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+  - key: Content-Type
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "quantity": 5
+    }
+order: 5000

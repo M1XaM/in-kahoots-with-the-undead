@@ -1,0 +1,18 @@
+name: Craft Saga - Log
+$kind: http-request
+description: |-
+  One saga with its log: every try of every step (reserve, deliver, commit), its result, and the compensation if it was undone. Uses the sagaId saved by 'Craft Saga - Latest Sagas'. status: completed = both databases changed, compensated = a step was refused and the earlier ones were undone, stuck = continue it with POST /sagas/{id}/retry.
+method: GET
+url: "{{baseUrl}}/sagas/{{sagaId}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+      const b = pm.response.json();
+      pm.test('has a log', () => pm.expect(b.log).to.be.an('array'));
+      console.log(b.name, b.status, JSON.stringify(b.log, null, 2));
+order: 5000

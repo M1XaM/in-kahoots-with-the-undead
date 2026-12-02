@@ -1,0 +1,38 @@
+name: "001 Read Me First"
+$kind: llm-request
+description: |-
+  What this folder shows and how to run it.
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "98513e6c-9c70-57a8-a5aa-fdb8c185a1eb"
+    value: |-
+      Lab 5 demo, in order. Run every request top to bottom.
+      - HTTP requests run as they are; their tests show what was proven.
+      - AI requests are steps done outside Postman: run the command they hold in a terminal at the root of the
+        project (the folder holding global/), and check the expected result they describe.
+      - Database requests (007-009, 012, 064) run as they are; their description says what to expect.
+      - Start the stack first, with the dev ports so the database requests can connect:
+        cd global && cp .env.example .env && docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+        (about 60 containers; wait until `docker compose ps` shows the gateway up and every *-db healthy).
+
+      Grades covered:
+      - 2-3 diagram: 002
+      - 4 warehouse + ETL: 007 to 010
+      - 5 replication + failover: 011 to 018
+      - 6 caching of GETs and auth data: 019 to 030
+      - 7 sharding with consistent hashing: 031 to 039
+      - 8-9 sagas instead of 2PC: 040 to 065
+      - 10 Postman, diagram, Docker Hub, README: 066 to 068
+    timestamp: 1795700000000
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 1000

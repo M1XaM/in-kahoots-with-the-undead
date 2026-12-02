@@ -1,0 +1,17 @@
+name: "013 Replication - Replica Reads Are Up"
+$kind: http-request
+description: |-
+  Exam and World read plain GETs from a replica (HAProxy port 5433). GET /status reports it.
+method: GET
+url: "{{brokerUrl}}/call/exam/status"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const c = pm.response.json().checks;
+      pm.test('primary up', () => pm.expect(c.db).to.eql('up'));
+      pm.test('replica up', () => pm.expect(c.db_replica).to.eql('up'));
+order: 13000

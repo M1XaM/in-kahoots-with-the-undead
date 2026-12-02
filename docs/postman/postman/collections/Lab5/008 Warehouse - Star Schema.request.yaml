@@ -1,0 +1,19 @@
+name: "008 Warehouse - Star Schema"
+$kind: data-request
+type: postgres
+description: |-
+  Grade 4. The tables the ETL builds.
+
+  Expected: dimensions dw.dim_player, dim_item, dim_zombie, dim_location; facts dw.fact_craft, fact_exam, fact_resource, fact_event (BASE TABLE); views dw.player_report and dw.daily_activity (VIEW).
+url: postgresql://localhost:5440/warehouse
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+query: |-
+  select table_name, table_type
+  from information_schema.tables
+  where table_schema = 'dw'
+  order by table_type, table_name
+order: 8000

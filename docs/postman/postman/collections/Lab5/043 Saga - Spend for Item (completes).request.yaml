@@ -1,0 +1,37 @@
+name: "043 Saga - Spend for Item (completes)"
+$kind: http-request
+description: |-
+  Grades 8-9. Crafting and Base spend resources (Resource DB) to give an item (Player DB): two databases, so a saga coordinated by the gateway instead of 2PC. Steps: reserve (undo: release) -> deliver item (pivot) -> commit. Every state change is stored in gateway-db before the next step.
+method: POST
+url: "{{baseUrl}}/sagas/spend-for-item?wait=10"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+  - key: Content-Type
+    value: "application/json"
+  - key: Idempotency-Key
+    value: "{{lab5SagaKey}}"
+body:
+  type: json
+  content: |-
+    {
+      "playerId": {{lab5PlayerId}},
+      "resources": {
+        "wood": 3
+      },
+      "itemId": "coffee",
+      "quantity": 1
+    }
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      pm.collectionVariables.set('lab5SagaKey', pm.variables.replaceIn('{{$guid}}'));
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const b = pm.response.json();
+      pm.test('200 completed', () => { pm.response.to.have.status(200); pm.expect(b.status).to.eql('completed'); });
+      pm.test('every step ran', () => pm.expect(Object.keys(b.results)).to.include.members(['reserve', 'deliver', 'commit']));
+      pm.collectionVariables.set('lab5SagaId', b.sagaId);
+order: 43000

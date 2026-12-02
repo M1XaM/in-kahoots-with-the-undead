@@ -1,0 +1,18 @@
+name: "037 Sharding - Gateway Sees the Shard Down"
+$kind: http-request
+description: |-
+  Other keys did not move: only the dead shard's arcs go to their next shard.
+method: GET
+url: "{{baseUrl}}/internal/cache?key=resource:player:{{lab5PlayerId}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const b = pm.response.json();
+      const k = b.keys['resource:player:' + pm.collectionVariables.get('lab5PlayerId')];
+      pm.test('owner is down', () => pm.expect(b.shards.find((s) => s.shard === pm.collectionVariables.get('lab5Owner')).up).to.eql(false));
+      pm.test('served by the next shard', () => pm.expect(k.serving).to.eql(pm.collectionVariables.get('lab5Next')));
+order: 37000

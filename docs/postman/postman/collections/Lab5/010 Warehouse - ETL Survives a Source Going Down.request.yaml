@@ -1,0 +1,27 @@
+name: "010 Warehouse - ETL Survives a Source Going Down"
+$kind: llm-request
+description: |-
+  Grade 4, optional. One source down fails only its own step.
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "c208c28a-83d9-5fc9-9ca3-8483d03105dc"
+    value: |-
+      cd global && docker compose stop exam-db
+      # wait for the next run (up to 60 s), then send 007 Warehouse - Last ETL Run again, then:
+      docker compose start exam-db
+
+      Expected: only "extract exam" is failed (the HAProxy of exam-db is gone), the other 15 steps are ok,
+      and dw.fact_exam keeps the previous snapshot.
+    timestamp: 1795700000009
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 10000

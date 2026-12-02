@@ -1,0 +1,8 @@
+name: Get Inventory
+$kind: http-request
+method: GET
+url: "{{baseUrl}}/players/{{playerId}}/inventory"
+headers:
+  - key: Authorization
+    value: "Bearer {{accessToken}}"
+order: 4000

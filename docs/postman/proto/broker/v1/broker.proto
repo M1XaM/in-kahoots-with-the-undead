@@ -1,0 +1,78 @@
+// The Camus Message Broker gRPC contract, version 1.
+//
+// Two services:
+//   Broker    served by the broker on GRPC_PORT (8092): callers send it
+//             requests and publishers send it events.
+//   Endpoint  served by every service that registers a `grpc_url` with
+//             Service Discovery: the broker calls it instead of the HTTP API.
+//
+// Generated Dart code lives in lib/src/infrastructure/grpc/generated;
+// regenerate it with `dart run tool/generate_proto.dart`.
+syntax = "proto3";
+
+package broker.v1;
+
+service Broker {
+  // Forwards the request to one instance of `service` and returns its answer.
+  // The status of the answer is the instance's own, 5xx included; the broker's
+  // own refusals use gRPC statuses (see docs/grpc.md).
+  rpc Call(CallRequest) returns (CallResponse);
+
+  // Accepts one event. Publishing an event_id the broker already holds is not
+  // an error: the ack says `duplicate`.
+  rpc Publish(Event) returns (PublishAck);
+}
+
+service Endpoint {
+  // Handles a forwarded request, like the service's HTTP API would.
+  rpc Handle(CallRequest) returns (CallResponse);
+
+  // Receives one event, like `POST /internal/events` would.
+  rpc Deliver(Event) returns (DeliveryAck);
+}
+
+message CallRequest {
+  // Target service, e.g. "world". Used by the Broker; an Endpoint ignores it.
+  string service = 1;
+  // HTTP method, upper case.
+  string method = 2;
+  // Path on the instance, still percent-encoded, e.g. "/world/rooms/12".
+  string path = 3;
+  // Lower-case header names, already filtered by the broker.
+  map<string, string> headers = 4;
+  bytes body = 5;
+  // Encoded query string without "?", empty when there is none.
+  string query = 6;
+}
+
+message CallResponse {
+  // HTTP status of the instance's answer.
+  int32 status = 1;
+  map<string, string> headers = 2;
+  bytes body = 3;
+  // Id of the instance that answered.
+  string instance = 4;
+}
+
+// The standard event envelope; payload is the JSON object, UTF-8 encoded.
+message Event {
+  string event_id = 1;
+  // Event name, "<service>.<event>", e.g. "exam.completed".
+  string type = 2;
+  int32 version = 3;
+  // ISO 8601 date-time, e.g. "2026-09-09T18:04:11Z".
+  string occurred_at = 4;
+  bytes payload = 5;
+}
+
+message PublishAck {
+  string event_id = 1;
+  // True when the broker already held this event_id and ignored the publish.
+  bool duplicate = 2;
+}
+
+message DeliveryAck {
+  string event_id = 1;
+  // "processed", "duplicate" or "ignored".
+  string outcome = 2;
+}

@@ -1,0 +1,13 @@
+name: "065 Saga - Compensated Sagas"
+$kind: http-request
+method: GET
+url: "{{baseUrl}}/sagas?status=compensated"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('listed', () => pm.expect(pm.response.json().length).to.be.above(0));
+order: 65000

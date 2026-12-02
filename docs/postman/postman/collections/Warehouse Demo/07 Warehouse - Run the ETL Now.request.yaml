@@ -1,0 +1,19 @@
+name: "07 Warehouse - Run the ETL Now"
+$kind: data-request
+type: postgres
+description: |-
+  Runs one ETL run now (the same CALL warehouse-etl makes every 60 s): extract every source from its replica, then rebuild dw.*. Takes a few seconds.
+
+  If Postman refuses the CALL, just wait up to 60 s for the next scheduled run; 08 shows when it ran.
+url: postgresql://localhost:5440/warehouse
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+query: |-
+  call etl.run()
+settings:
+  mutationsEnabled: true
+  queryTimeoutMs: 120000
+order: 7000

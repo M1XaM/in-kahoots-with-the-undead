@@ -1,0 +1,15 @@
+name: "022 Cache - Balances Again (hit)"
+$kind: http-request
+description: |-
+  Within 30 s of 021.
+method: GET
+url: "{{baseUrl}}/resources/players/{{lab5PlayerId}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('hit', () => pm.expect(pm.response.headers.get('X-Cache')).to.eql('hit'));
+order: 22000

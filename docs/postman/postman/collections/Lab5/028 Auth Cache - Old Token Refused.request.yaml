@@ -1,0 +1,16 @@
+name: "028 Auth Cache - Old Token Refused"
+$kind: http-request
+description: |-
+  The signature is still valid, but the revocation in the cache refuses it.
+method: GET
+url: "{{baseUrl}}/players/me"
+headers:
+  - key: Authorization
+    value: "Bearer {{lab5Token}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('401', () => pm.response.to.have.status(401));
+      pm.test('logged out', () => pm.expect(pm.response.json().error.message).to.match(/logged out/));
+order: 28000

@@ -1,0 +1,28 @@
+name: "011 Replication - Every Cluster Has a Primary and 2 Replicas"
+$kind: llm-request
+description: |-
+  Grade 5. Every service database is a 3-node Patroni cluster: 1 primary + 2 streaming replicas, leader lock in etcd.
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "bb4236be-e945-560b-939a-ead9da8460a5"
+    value: |-
+      cd global
+      foreach ($c in 'player','game','base','crafting','exam','world','zombie','resource','gateway') { docker compose exec $c-db-0 patronictl list }
+
+      (PowerShell. In Git Bash: for c in player game base crafting exam world zombie resource gateway; do docker compose exec $c-db-0 patronictl list; done)
+
+      Expected for each of the 9 clusters: one Leader (running) and two Replicas (streaming) on the same
+      timeline (TL), Lag in MB 0.
+    timestamp: 1795700000010
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 11000

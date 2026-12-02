@@ -1,0 +1,24 @@
+name: "029 Auth Cache - Revocation Survives a Shard"
+$kind: llm-request
+description: |-
+  Grade 6/7. The revocation is written on two shards and read from both.
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "945e6ecf-7824-5019-aac1-204088401f2f"
+    value: |-
+      cd global && docker compose stop <first shard of the revocation, printed by 023>
+      then send 028 again -> still 401
+      docker compose start <that shard>
+    timestamp: 1795700000028
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 29000

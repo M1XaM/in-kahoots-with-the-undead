@@ -1,0 +1,15 @@
+name: "027 Auth Cache - Log Out"
+$kind: http-request
+description: |-
+  After Player answers 2xx the gateway writes auth:revoked:<hash> on 2 shards until the token's exp and drops the cached claims.
+method: POST
+url: "{{baseUrl}}/auth/logout"
+headers:
+  - key: Authorization
+    value: "Bearer {{lab5Token}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('204', () => pm.response.to.have.status(204));
+order: 27000

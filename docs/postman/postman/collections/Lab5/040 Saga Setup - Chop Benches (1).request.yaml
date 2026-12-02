@@ -1,0 +1,38 @@
+name: "040 Saga Setup - Chop Benches (1)"
+$kind: http-request
+description: |-
+  Gives the player 10 wood the way the game does: Game publishes game.action_completed, Resource credits wood. Sent twice: 20 wood.
+method: POST
+url: "{{brokerUrl}}/topics/game.action_completed/events"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+  - key: Content-Type
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "eventId": "{{lab5EventId}}",
+      "type": "game.action_completed",
+      "version": 1,
+      "occurredAt": "2026-11-26T12:00:00Z",
+      "payload": {
+        "actionId": "{{lab5EventId}}",
+        "sessionId": "{{lab5EventId}}",
+        "playerId": {{lab5PlayerId}},
+        "type": "chop_benches",
+        "roomId": 3,
+        "completedAt": "2026-11-26T12:00:00Z"
+      }
+    }
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      pm.collectionVariables.set('lab5EventId', pm.variables.replaceIn('{{$guid}}'));
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('202 accepted', () => pm.response.to.have.status(202));
+order: 40000

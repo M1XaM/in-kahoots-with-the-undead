@@ -1,0 +1,22 @@
+name: "05 Zombie DB - Add a Zombie"
+$kind: data-request
+type: postgres
+description: |-
+  Writes a new zombie on zombie-db's primary. Safe to send twice: it adds the zombie only once.
+
+  Expected: one row, the new zombie with its id (or no row if it is already there).
+url: postgresql://localhost:5457/zombie
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+query: |-
+  insert into zombies (type, name, subject, "spriteUrl", stats, abilities)
+  select 'tourist', 'Warehouse Demo Zombie', null::varchar, '/sprites/tourist_sam.png',
+         '{"speed": 2, "attack": 3, "health": 40, "perception": 3}'::jsonb, '["sprint"]'::jsonb
+  where not exists (select 1 from zombies where name = 'Warehouse Demo Zombie')
+  returning id, type, name, subject
+settings:
+  mutationsEnabled: true
+order: 5000

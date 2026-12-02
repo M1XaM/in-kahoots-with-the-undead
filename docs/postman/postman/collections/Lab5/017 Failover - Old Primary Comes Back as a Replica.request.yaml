@@ -1,0 +1,27 @@
+name: "017 Failover - Old Primary Comes Back as a Replica"
+$kind: llm-request
+description: |-
+  Grade 5. The returning node finds the lock taken, is rewound (pg_rewind) and follows the new primary: it never takes writes again.
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "5051e3f0-475d-514f-9614-ff79b79af784"
+    value: |-
+      cd global && docker compose start <the node stopped in 014>
+      # wait ~15 s
+      docker compose exec player-db-0 patronictl list
+
+      Expected: 1 Leader + 2 Replicas again; the returned node is a Replica (streaming) on the new timeline
+      with Lag 0, and has the player written in 016.
+    timestamp: 1795700000016
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 17000

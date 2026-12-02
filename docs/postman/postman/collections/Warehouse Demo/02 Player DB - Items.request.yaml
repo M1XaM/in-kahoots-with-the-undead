@@ -1,0 +1,14 @@
+name: "02 Player DB - Items"
+$kind: data-request
+type: postgres
+description: |-
+  Source 2: player-db (primary, localhost:5451). Note the rows, then compare with 04.
+url: postgresql://localhost:5451/player
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+query: |-
+  select item_id, name, type from items order by item_id
+order: 2000

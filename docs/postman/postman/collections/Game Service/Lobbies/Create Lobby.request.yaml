@@ -1,0 +1,8 @@
+name: Create Lobby
+$kind: http-request
+method: POST
+url: "{{baseUrl}}/game/lobbies"
+headers:
+  - key: Authorization
+    value: "Bearer {{accessToken}}"
+order: 1000

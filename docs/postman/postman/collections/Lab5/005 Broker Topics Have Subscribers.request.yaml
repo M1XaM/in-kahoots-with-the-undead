@@ -1,0 +1,17 @@
+name: "005 Broker Topics Have Subscribers"
+$kind: http-request
+description: |-
+  Discovery 4 keeps each instance's topics, so the broker knows who consumes player.registered.
+method: GET
+url: "{{brokerUrl}}/topics"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const t = pm.response.json().topics.find((x) => x.topic === 'player.registered');
+      const subs = t.subscribers.map((s) => s.service);
+      pm.test('base and resource subscribe to player.registered', () => pm.expect(subs).to.include.members(['base', 'resource']));
+order: 5000

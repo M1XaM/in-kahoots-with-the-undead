@@ -1,0 +1,14 @@
+name: "068 Grafana and Prometheus Still Scrape Everything"
+$kind: http-request
+description: |-
+  Grade 10, monitoring from Lab 4 still in order.
+method: GET
+url: "{{prometheusUrl}}/api/v1/targets?state=active"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const t = pm.response.json().data.activeTargets;
+      console.log(t.map((x) => x.labels.job + ' ' + x.health).join('\n'));
+      pm.test('targets up', () => pm.expect(t.filter((x) => x.health === 'up').length).to.be.above(0));
+order: 68000

@@ -1,0 +1,34 @@
+name: "057 Saga Crash - Start a Saga That Cannot Finish Yet"
+$kind: http-request
+description: |-
+  Resource is down: the reserve step is retried after 1, 2, 4 ... s with the same Idempotency-Key. 202 = still running.
+method: POST
+url: "{{baseUrl}}/sagas/spend-for-item?wait=3"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+  - key: Content-Type
+    value: "application/json"
+  - key: Idempotency-Key
+    value: "{{lab5CrashKey}}"
+body:
+  type: json
+  content: |-
+    {
+      "playerId": {{lab5PlayerId}},
+      "resources": {
+        "wood": 2
+      },
+      "itemId": "energy_drink",
+      "quantity": 1
+    }
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      pm.collectionVariables.set('lab5CrashKey', pm.variables.replaceIn('{{$guid}}'));
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('202 running', () => { pm.response.to.have.status(202); pm.expect(pm.response.json().status).to.eql('running'); });
+order: 57000

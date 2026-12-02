@@ -1,0 +1,28 @@
+name: "026 Auth Cache - What Is Stored"
+$kind: llm-request
+description: |-
+  Grade 6. Only the claims, never the token.
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "2eb2bc00-3776-54f9-b3c1-e7cc3c9cabc2"
+    value: |-
+      cd global && docker compose exec redis-0 valkey-cli --scan --pattern 'auth:session:*'
+      docker compose exec redis-1 valkey-cli --scan --pattern 'auth:session:*'
+      docker compose exec redis-2 valkey-cli --scan --pattern 'auth:session:*'
+      docker compose exec <shard that printed a key> valkey-cli get auth:session:<hash>
+      docker compose exec <same shard> valkey-cli ttl auth:session:<hash>
+
+      Expected: the value is the JSON claims {exp, iat, sub, username}; TTL at most 300 s.
+    timestamp: 1795700000025
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 26000

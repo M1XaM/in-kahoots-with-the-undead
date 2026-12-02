@@ -1,0 +1,30 @@
+name: "044 Saga - Same Key Again (idempotent)"
+$kind: http-request
+description: |-
+  The Idempotency-Key is the saga's id: a repeat answers the first outcome and spends nothing.
+method: POST
+url: "{{baseUrl}}/sagas/spend-for-item?wait=10"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+  - key: Content-Type
+    value: "application/json"
+  - key: Idempotency-Key
+    value: "{{lab5SagaKey}}"
+body:
+  type: json
+  content: |-
+    {
+      "playerId": {{lab5PlayerId}},
+      "resources": {
+        "wood": 3
+      },
+      "itemId": "coffee",
+      "quantity": 1
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('same saga', () => pm.expect(pm.response.json().sagaId).to.eql(pm.collectionVariables.get('lab5SagaId')));
+order: 44000

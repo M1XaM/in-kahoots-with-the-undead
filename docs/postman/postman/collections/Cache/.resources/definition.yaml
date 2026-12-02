@@ -1,0 +1,69 @@
+$kind: collection
+description: |-
+  What is in the cache: the three Valkey shards (redis-0..2, the same protocol as Redis), read through cache-http, a small read-only HTTP view of them on http://localhost:6390. Postman's database requests do not support Redis yet, so these are plain HTTP requests.
+
+  Send "All Keys" first: it lists every key with the shard that holds it and the seconds it has left, and saves the first key as cacheKey, so "Get a Key" reads it right away. To read another key, put it in the cacheKey collection variable (or in the URL).
+
+  Keys you will see: auth:session:<sha256 of a token> (gateway, 300 s), auth:revoked:<hash> (gateway, until the token expires), resource:player:<id> (Resource, 30 s), world:map (World), the zombie list (Zombie) and Exam's question bank and player history. Entries expire, so send a cached request first (Lab5 004 then 024, or 019) and look within the TTL.
+
+  cache-http runs only with docker-compose.dev.yml: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d (code: db/cache-http/bridge.py).
+order: 3900
+variables:
+  - key: discoveryUrl
+    value: "http://localhost:8089"
+  - key: baseUrl
+    value: "http://localhost:8080"
+  - key: brokerUrl
+    value: "http://localhost:8091"
+  - key: eventId
+    value: "6f1c0c3e-0001"
+  - key: playerUrl
+    value: "http://localhost:8081"
+  - key: gameUrl
+    value: "http://localhost:8082"
+  - key: accessToken
+    value: ""
+  - key: playerId
+    value: ""
+  - key: username
+    value: ""
+  - key: examId
+    value: ""
+  - key: examSubject
+    value: ""
+  - key: examQuestions
+    value: ""
+  - key: answers
+    value: ""
+  - key: questionId
+    value: ""
+  - key: roomId
+    value: ""
+  - key: wingId
+    value: ""
+  - key: wingName
+    value: ""
+  - key: pointId
+    value: ""
+  - key: zombieId
+    value: ""
+  - key: reservationId
+    value: ""
+  - key: balanceId
+    value: ""
+  - key: ledgerEntryId
+    value: ""
+  - key: baseServiceUrl
+    value: "http://localhost:8087"
+  - key: craftingUrl
+    value: "http://localhost:8088"
+  - key: prometheusUrl
+    value: "http://localhost:9090"
+  - key: grafanaUrl
+    value: "http://localhost:3001"
+  - key: requestId
+    value: ""
+  - key: cacheKey
+    value: ""
+  - key: brokerGrpcUrl
+    value: ""

@@ -1,0 +1,8 @@
+name: Leave Lobby
+$kind: http-request
+method: DELETE
+url: "{{baseUrl}}/game/lobbies/c1d4e5f6-0000-4000-8000-000000000001/players/me"
+headers:
+  - key: Authorization
+    value: "Bearer {{accessToken}}"
+order: 3000

@@ -1,0 +1,22 @@
+name: "016 Failover - Player Still Writes"
+$kind: http-request
+description: |-
+  A write on the promoted primary: registering creates a players row.
+method: POST
+url: "{{baseUrl}}/auth/register"
+headers:
+  - key: Content-Type
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "username": "lab5f{{$timestamp}}",
+      "password": "hunter2hunter2"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('201 written on the new primary', () => pm.response.to.have.status(201));
+order: 16000

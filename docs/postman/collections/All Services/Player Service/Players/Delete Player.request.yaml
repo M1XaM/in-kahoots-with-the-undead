@@ -1,5 +1,0 @@
-name: Delete Player
-$kind: http-request
-method: DELETE
-url: "{{playerUrl}}/players/1"
-order: 2000

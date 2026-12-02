@@ -1,0 +1,30 @@
+name: "054 Saga - Started Through the Broker"
+$kind: http-request
+description: |-
+  Services start sagas through the message broker like any other call (Game's SagaClient does this over gRPC).
+method: POST
+url: "{{brokerUrl}}/call/gateway/sagas/spend-for-item?wait=10"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+  - key: Content-Type
+    value: "application/json"
+  - key: Idempotency-Key
+    value: "{{$guid}}"
+body:
+  type: json
+  content: |-
+    {
+      "playerId": {{lab5PlayerId}},
+      "resources": {
+        "wood": 1
+      },
+      "itemId": "coffee",
+      "quantity": 1
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200 completed', () => pm.expect(pm.response.json().status).to.eql('completed'));
+order: 54000

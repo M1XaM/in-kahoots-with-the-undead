@@ -1,0 +1,13 @@
+$kind: llm-request
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+userPrompts: []
+systemPrompts: []
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 5000

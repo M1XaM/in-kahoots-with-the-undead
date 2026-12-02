@@ -1,0 +1,12 @@
+name: "Get a Key"
+$kind: http-request
+description: |-
+  The value of {{cacheKey}} (parsed when it is JSON), the shard that holds it and ttl_s. 404 when no shard has it (never cached, or expired).
+method: GET
+url: "http://localhost:6390/get?key={{cacheKey}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('found', () => pm.response.to.have.status(200));
+order: 4000

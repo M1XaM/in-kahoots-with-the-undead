@@ -1,0 +1,30 @@
+name: "062 Saga - Works After gateway-db Failover"
+$kind: http-request
+description: |-
+  Stored on the promoted primary. If 503 SERVICE_UNAVAILABLE, send again after a few seconds.
+method: POST
+url: "{{baseUrl}}/sagas/spend-for-item?wait=10"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+  - key: Content-Type
+    value: "application/json"
+  - key: Idempotency-Key
+    value: "{{$guid}}"
+body:
+  type: json
+  content: |-
+    {
+      "playerId": {{lab5PlayerId}},
+      "resources": {
+        "wood": 1
+      },
+      "itemId": "coffee",
+      "quantity": 1
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200 completed', () => pm.expect(pm.response.json().status).to.eql('completed'));
+order: 62000

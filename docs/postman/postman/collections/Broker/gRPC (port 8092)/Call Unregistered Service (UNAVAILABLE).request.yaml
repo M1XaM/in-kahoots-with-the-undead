@@ -1,0 +1,43 @@
+name: Call Unregistered Service (UNAVAILABLE)
+$kind: grpc-request
+description: Broker.Call for a service that is not registered with Discovery. Expect gRPC status UNAVAILABLE (HTTP 503).
+url: "localhost:8092"
+methodPath: broker.v1.Broker.Call
+methodDescriptor: "Cq4DCg9icm9rZXJfdjEucHJvdG8SCWJyb2tlci52MSK2AQoLQ2FsbFJlcXVlc3QSEwoHc2VydmljZRgBIAEoCUICEAESEgoGbWV0aG9kGAIgASgJQgIQARIQCgRwYXRoGAMgASgJQgIQARIcCgdoZWFkZXJzGAQgAygLMgdIZWFkZXJzQgIQARIQCgRib2R5GAUgASgMQgIQARIRCgVxdWVyeRgGIAEoCUICEAEaKQoHSGVhZGVycxILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIpMBCgxDYWxsUmVzcG9uc2USEgoGc3RhdHVzGAEgASgFQgIQARIcCgdoZWFkZXJzGAIgAygLMgdIZWFkZXJzQgIQARIQCgRib2R5GAMgASgMQgIQARIUCghpbnN0YW5jZRgEIAEoCUICEAEaKQoHSGVhZGVycxILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBMkEKBkJyb2tlchI3CgRDYWxsEhYuYnJva2VyLnYxLkNhbGxSZXF1ZXN0GhcuYnJva2VyLnYxLkNhbGxSZXNwb25zZQ=="
+message:
+  content: |-
+    {
+      "service": "ghost",
+      "method": "GET",
+      "path": "/anything"
+    }
+metadata:
+  x-internal-key: changeme
+settings:
+  secureConnection: false
+schema:
+  source: file
+  location: proto/broker/v1/broker.proto
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      // CallResponse.body is a bytes field, so Postman shows it as base64. Decode it and log it.
+      function decode(b64) {
+        if (!b64) return '';
+        try { return Buffer.from(b64, 'base64').toString('utf8'); } catch (e) {}
+        return decodeURIComponent(escape(atob(b64)));
+      }
+
+      pm.response.messages.each(function (m) {
+        const r = typeof m.data === 'string' ? JSON.parse(m.data) : m.data;
+        const text = decode(r.body);
+        let body = text;
+        try { body = JSON.parse(text); } catch (e) {}
+
+        console.log('answered by', r.instance, '| HTTP status', r.status, '| decoded body:', body);
+        pm.test('HTTP ' + r.status + ' from ' + r.instance, function () {
+          pm.expect(r.status).to.be.below(400);
+        });
+      });
+order: 4000

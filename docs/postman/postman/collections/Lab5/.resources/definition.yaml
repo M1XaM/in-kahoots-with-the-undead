@@ -1,0 +1,51 @@
+$kind: collection
+description: |-
+  Lab 5 demo in order, one block per grade: 00x setup and diagram (2-3), 01x warehouse and ETL (4),
+  02x replication and failover (5), 03x caching of GETs and auth data (6), 04x sharding with
+  consistent hashing (7), 05x-07x sagas instead of 2PC (8-9), 09x Postman, diagram, Docker Hub and
+  README (10).
+
+  Run top to bottom. HTTP requests carry tests. AI requests are the steps done outside Postman: each
+  holds the exact docker or SQL command (run from the project root, the folder holding global/) and
+  what to expect. They have no model set; read them, or pick a model to have it explain the step.
+  Database checks are Postgres requests: warehouse-db on localhost:5440 (007-009), the nodes
+  player-db-0..2 on 5441-5443 (012) and gateway-db's primary on 5459 (064). Only
+  docker-compose.dev.yml publishes these ports, so start the stack with it (see 001).
+
+  Variables (collection): lab5Username, lab5PlayerId, lab5Token, lab5Owner, lab5Next, lab5Wood,
+  lab5SagaKey, lab5SagaId, lab5CompensatedId, lab5CrashKey are set by the requests themselves.
+order: 500
+variables:
+  discoveryUrl: http://localhost:8089
+  baseUrl: http://localhost:8080
+  brokerUrl: http://localhost:8091
+  eventId: 6f1c0c3e-0001
+  playerUrl: http://localhost:8081
+  gameUrl: http://localhost:8082
+  accessToken: ""
+  playerId: ""
+  username: ""
+  examId: ""
+  examSubject: ""
+  examQuestions: ""
+  answers: ""
+  questionId: ""
+  roomId: ""
+  wingId: ""
+  wingName: ""
+  pointId: ""
+  zombieId: ""
+  reservationId: ""
+  balanceId: ""
+  ledgerEntryId: ""
+  baseServiceUrl: http://localhost:8087
+  craftingUrl: http://localhost:8088
+  prometheusUrl: http://localhost:9090
+  grafanaUrl: http://localhost:3001
+  requestId: ""
+  cacheKey: ""
+  brokerGrpcUrl: ""
+  lab5ZombieShard: ""
+  lab5Username: ""
+  lab5PlayerId: ""
+  lab5Token: ""

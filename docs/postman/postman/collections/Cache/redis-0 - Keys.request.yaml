@@ -1,0 +1,12 @@
+name: "redis-0 - Keys"
+$kind: http-request
+description: |-
+  Only the keys on shard redis-0, with ttl_s (seconds left). Each key lives on one shard, picked by consistent hashing, so the three shards hold different keys.
+method: GET
+url: "http://localhost:6390/keys?shard=redis-0"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+order: 2100

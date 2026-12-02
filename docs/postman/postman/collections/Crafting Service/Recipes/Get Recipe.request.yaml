@@ -1,0 +1,8 @@
+name: Get Recipe
+$kind: http-request
+method: GET
+url: "{{baseUrl}}/crafting/recipes/1"
+headers:
+  - key: Authorization
+    value: "Bearer {{accessToken}}"
+order: 4000

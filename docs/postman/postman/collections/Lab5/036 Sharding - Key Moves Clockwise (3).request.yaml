@@ -1,0 +1,16 @@
+name: "036 Sharding - Key Moves Clockwise (3)"
+$kind: http-request
+description: |-
+  Now cached on the next shard of the key's preference list.
+method: GET
+url: "{{baseUrl}}/resources/players/{{lab5PlayerId}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('on the next shard clockwise', () => pm.expect(pm.response.headers.get('X-Cache-Shard')).to.eql(pm.collectionVariables.get('lab5Next')));
+      pm.test('hit', () => pm.expect(pm.response.headers.get('X-Cache')).to.eql('hit'));
+order: 36000

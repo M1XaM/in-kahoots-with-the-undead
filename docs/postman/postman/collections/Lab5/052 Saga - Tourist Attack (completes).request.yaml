@@ -1,0 +1,33 @@
+name: "052 Saga - Tourist Attack (completes)"
+$kind: http-request
+description: |-
+  Game's tourist zombie hit: read the zombie (Zombie DB) -> steal resources (Resource DB, undo: refund) -> take XP (Player DB, pivot, last because XP is floored at 0). Zombie 9, Lost Erasmus, steals both.
+method: POST
+url: "{{baseUrl}}/sagas/tourist-attack?wait=10"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+  - key: Content-Type
+    value: "application/json"
+  - key: Idempotency-Key
+    value: "{{$guid}}"
+body:
+  type: json
+  content: |-
+    {
+      "playerId": {{lab5PlayerId}},
+      "zombieId": 9,
+      "encounterId": "lab5-{{$timestamp}}",
+      "xp": 5,
+      "resources": {
+        "wood": 2
+      }
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const b = pm.response.json();
+      pm.test('200 completed', () => pm.expect(b.status).to.eql('completed'));
+      pm.test('stole 2 wood', () => pm.expect(b.results.steal.taken.wood).to.eql(2));
+order: 52000

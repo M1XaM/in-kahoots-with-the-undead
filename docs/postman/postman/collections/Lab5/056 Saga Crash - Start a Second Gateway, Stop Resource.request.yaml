@@ -1,0 +1,25 @@
+name: "056 Saga Crash - Start a Second Gateway, Stop Resource"
+$kind: llm-request
+description: |-
+  Grades 8-9, durability. The coordinator works under a 30 s lease in gateway-db; any gateway can continue a saga.
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "448b75a7-5e67-5020-b04c-4a201731e5bd"
+    value: |-
+      cd global && docker compose run -d --no-deps --name gw2 gateway   # a second gateway, same gateway-db
+      docker compose stop resource                                # the saga's first step will keep failing
+
+      Wait ~10 s for gw2 to register with Discovery.
+    timestamp: 1795700000055
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 56000
