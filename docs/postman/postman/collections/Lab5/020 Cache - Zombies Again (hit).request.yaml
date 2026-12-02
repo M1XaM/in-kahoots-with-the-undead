@@ -1,0 +1,16 @@
+name: "020 Cache - Zombies Again (hit)"
+$kind: http-request
+description: |-
+  Answered from the shard, no database query. Either Zombie replica answers from the same shard.
+method: GET
+url: "{{baseUrl}}/zombies"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('hit', () => pm.expect(pm.response.headers.get('X-Cache')).to.eql('hit'));
+      pm.test('same shard', () => pm.expect(pm.response.headers.get('X-Cache-Shard')).to.eql(pm.collectionVariables.get('lab5ZombieShard')));
+order: 20000

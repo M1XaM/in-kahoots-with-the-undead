@@ -1,0 +1,32 @@
+$kind: collection
+variables:
+  discoveryUrl: http://localhost:8089
+  baseUrl: http://localhost:8080
+  brokerUrl: http://localhost:8091
+  eventId: 6f1c0c3e-0001
+  playerUrl: http://localhost:8081
+  gameUrl: http://localhost:8082
+  accessToken: ""
+  playerId: ""
+  username: ""
+  examId: ""
+  examSubject: ""
+  examQuestions: ""
+  answers: ""
+  questionId: ""
+  roomId: ""
+  wingId: ""
+  wingName: ""
+  pointId: ""
+  zombieId: ""
+  reservationId: ""
+  balanceId: ""
+  ledgerEntryId: ""
+  baseServiceUrl: http://localhost:8087
+  craftingUrl: http://localhost:8088
+  prometheusUrl: http://localhost:9090
+  grafanaUrl: http://localhost:3001
+  requestId: ""
+  cacheKey: ""
+  brokerGrpcUrl: ""
+  sagaId: ""

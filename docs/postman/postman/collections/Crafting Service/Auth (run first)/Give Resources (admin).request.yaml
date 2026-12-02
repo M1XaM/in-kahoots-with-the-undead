@@ -1,0 +1,24 @@
+name: Give Resources (admin)
+$kind: http-request
+description: |-
+  A new player starts with 0 of every resource, so a craft would answer 409 INSUFFICIENT_RESOURCES.
+  Lists the logged-in player's balances, then sets each one to 20 through Resource's admin route.
+method: GET
+url: "{{baseUrl}}/resources/players/{{playerId}}/balances"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const baseUrl = pm.collectionVariables.get('baseUrl');
+      for (const balance of pm.response.json()) {
+        pm.sendRequest({
+          url: `${baseUrl}/resources/balances/${balance.id}`,
+          method: 'PATCH',
+          header: { 'Content-Type': 'application/json', 'X-Internal-Key': 'changeme' },
+          body: { mode: 'raw', raw: JSON.stringify({ amount: 20 }) },
+        }, (err, res) => console.log(balance.resourceType, err ? err : res.code));
+      }
+order: 3000

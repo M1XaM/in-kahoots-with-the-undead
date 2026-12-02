@@ -1,0 +1,19 @@
+name: Feed Kiki
+$kind: http-request
+method: POST
+url: "{{baseUrl}}/base/players/{{playerId}}/kiki/feed"
+headers:
+  - key: Content-Type
+    value: "application/json"
+  - key: Authorization
+    value: "Bearer {{accessToken}}"
+  - key: Idempotency-Key
+    value: "{{$guid}}"
+body:
+  type: json
+  content: |-
+    {
+      "resourceType": "food",
+      "amount": 3
+    }
+order: 2000

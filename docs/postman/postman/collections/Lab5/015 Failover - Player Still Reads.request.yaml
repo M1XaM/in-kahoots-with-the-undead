@@ -1,0 +1,16 @@
+name: "015 Failover - Player Still Reads"
+$kind: http-request
+description: |-
+  Through the new primary. If the first try answers 503, send again: the service's pool reconnects.
+method: GET
+url: "{{baseUrl}}/players/me"
+headers:
+  - key: Authorization
+    value: "Bearer {{lab5Token}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200 after failover', () => pm.response.to.have.status(200));
+      pm.test('same player', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('lab5PlayerId'))));
+order: 15000

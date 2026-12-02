@@ -1,0 +1,14 @@
+name: "03 Warehouse - dim_zombie"
+$kind: data-request
+type: postgres
+description: |-
+  The warehouse copy of zombie-db's zombies (only id, type, name, subject are kept). Same rows as 01.
+url: postgresql://localhost:5440/warehouse
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+query: |-
+  select zombie_id, type, name, subject from dw.dim_zombie order by zombie_id
+order: 3000

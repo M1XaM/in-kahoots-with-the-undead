@@ -1,0 +1,25 @@
+name: "003 Register a Lab 5 Player"
+$kind: http-request
+description: |-
+  Every Lab 5 step acts on this player. Player publishes player.registered through the broker; Base and Resource create the player's rows.
+method: POST
+url: "{{baseUrl}}/auth/register"
+headers:
+  - key: Content-Type
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "username": "lab5{{$timestamp}}",
+      "password": "hunter2hunter2"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('201 created', () => pm.response.to.have.status(201));
+      const b = pm.response.json();
+      pm.collectionVariables.set('lab5Username', b.username);
+      pm.collectionVariables.set('lab5PlayerId', b.id);
+order: 3000

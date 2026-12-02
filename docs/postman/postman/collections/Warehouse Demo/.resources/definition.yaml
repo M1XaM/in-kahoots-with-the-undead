@@ -1,0 +1,70 @@
+$kind: collection
+description: |-
+  Two source databases and the warehouse that copies them: zombie-db's zombies table becomes dw.dim_zombie, player-db's items table becomes dw.dim_item. Run top to bottom.
+
+  01-04 show the same rows on both sides. 05-06 add a zombie and an item to the sources (on their primary). 07 runs the ETL at once instead of waiting up to ETL_INTERVAL_S (60 s); 08-09 find the new rows in the warehouse. 10-12 remove them again, and after the next ETL run they are gone from the warehouse too: every run rebuilds dw.* from a fresh snapshot.
+
+  The ETL reads the replicas (port 5433 of each cluster's HAProxy), so 08-09 also show that the write reached a replica.
+
+  Needs the dev ports: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+  The same steps as a shell script: demos/warehouse_demo.sh (from the project root).
+order: 3800
+variables:
+  - key: discoveryUrl
+    value: "http://localhost:8089"
+  - key: baseUrl
+    value: "http://localhost:8080"
+  - key: brokerUrl
+    value: "http://localhost:8091"
+  - key: eventId
+    value: "6f1c0c3e-0001"
+  - key: playerUrl
+    value: "http://localhost:8081"
+  - key: gameUrl
+    value: "http://localhost:8082"
+  - key: accessToken
+    value: ""
+  - key: playerId
+    value: ""
+  - key: username
+    value: ""
+  - key: examId
+    value: ""
+  - key: examSubject
+    value: ""
+  - key: examQuestions
+    value: ""
+  - key: answers
+    value: ""
+  - key: questionId
+    value: ""
+  - key: roomId
+    value: ""
+  - key: wingId
+    value: ""
+  - key: wingName
+    value: ""
+  - key: pointId
+    value: ""
+  - key: zombieId
+    value: ""
+  - key: reservationId
+    value: ""
+  - key: balanceId
+    value: ""
+  - key: ledgerEntryId
+    value: ""
+  - key: baseServiceUrl
+    value: "http://localhost:8087"
+  - key: craftingUrl
+    value: "http://localhost:8088"
+  - key: prometheusUrl
+    value: "http://localhost:9090"
+  - key: grafanaUrl
+    value: "http://localhost:3001"
+  - key: requestId
+    value: ""
+  - key: cacheKey
+    value: ""
+  - key: brokerGrpcUrl
+    value: ""

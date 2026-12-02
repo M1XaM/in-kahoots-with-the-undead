@@ -1,0 +1,32 @@
+name: "048 Saga - Unknown Item (compensated)"
+$kind: http-request
+description: |-
+  Player refuses the item (4xx: nothing applied), so the coordinator undoes the earlier steps newest first: the reservation is released.
+method: POST
+url: "{{baseUrl}}/sagas/spend-for-item?wait=10"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+  - key: Content-Type
+    value: "application/json"
+  - key: Idempotency-Key
+    value: "{{$guid}}"
+body:
+  type: json
+  content: |-
+    {
+      "playerId": {{lab5PlayerId}},
+      "resources": {
+        "wood": 3
+      },
+      "itemId": "no_such_item",
+      "quantity": 1
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const b = pm.response.json();
+      pm.test('409 compensated', () => { pm.response.to.have.status(409); pm.expect(b.saga.status).to.eql('compensated'); });
+      pm.collectionVariables.set('lab5CompensatedId', b.saga.sagaId);
+order: 48000

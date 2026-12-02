@@ -1,0 +1,14 @@
+name: Health Check
+$kind: http-request
+method: GET
+url: "{{brokerUrl}}/call/player/health"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('player is healthy', function () { pm.response.to.have.status(200); });
+      console.log('answered by', pm.response.headers.get('X-Upstream-Instance'));
+order: 500

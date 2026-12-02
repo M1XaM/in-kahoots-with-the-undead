@@ -1,0 +1,14 @@
+name: "01 Zombie DB - Zombies"
+$kind: data-request
+type: postgres
+description: |-
+  Source 1: zombie-db (primary, localhost:5457). Note the rows, then compare with 03.
+url: postgresql://localhost:5457/zombie
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+query: |-
+  select id, type, name, subject from zombies order by id
+order: 1000

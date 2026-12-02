@@ -1,0 +1,21 @@
+name: "063 Saga - Restart the Old gateway-db Primary"
+$kind: llm-request
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "94fa658c-1d6b-5e4b-93d0-ac7de627dc3d"
+    value: |-
+      cd global && docker compose start <the node stopped in 061>
+      docker compose exec gateway-db-0 patronictl list   # it is a streaming Replica now
+    timestamp: 1795700000062
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 63000

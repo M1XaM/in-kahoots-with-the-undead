@@ -1,0 +1,18 @@
+name: "007 Warehouse - Last ETL Run"
+$kind: data-request
+type: postgres
+description: |-
+  Grade 4. warehouse-etl runs every 60 s: extract every service DB (through its replica, port 5433), load staging_<service>, transform into the dw star schema.
+
+  Connects to warehouse-db on localhost:5440, published by docker-compose.dev.yml (see 001).
+
+  Expected: 16 rows, all status ok: 8 "extract <service>" steps (player, game, base, crafting, exam, world, zombie, resource) and 8 "transform dw.<table>" steps (dim_player, dim_item, dim_zombie, dim_location, fact_craft, fact_exam, fact_resource, fact_event). A failing source keeps its last snapshot and only its own step fails.
+url: postgresql://localhost:5440/warehouse
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+query: |-
+  select * from etl.last_run
+order: 7000

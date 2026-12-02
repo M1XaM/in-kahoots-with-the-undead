@@ -1,0 +1,19 @@
+name: "064 Saga - In the Database"
+$kind: data-request
+type: postgres
+description: |-
+  The saga state the coordinator keeps, read on the primary through gateway-db's HAProxy (localhost:5459, published by docker-compose.dev.yml). It works after the failover of 061 too: HAProxy always points at the current primary.
+
+  Expected: spend-for-item completed / compensated, tourist-attack completed / compensated rows, nothing running or stuck.
+url: postgresql://localhost:5459/gateway
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+query: |-
+  select name, status, count(*)
+  from sagas
+  group by 1, 2
+  order by 1, 2
+order: 64000

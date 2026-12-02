@@ -1,0 +1,16 @@
+name: "034 Sharding - Key Moves Clockwise (1)"
+$kind: http-request
+description: |-
+  Each Resource replica notices the dead shard on its first try (a miss) and skips it for 5 s. Send the next three requests a few seconds apart.
+method: GET
+url: "{{baseUrl}}/resources/players/{{lab5PlayerId}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      console.log('X-Cache', pm.response.headers.get('X-Cache'), 'X-Cache-Shard', pm.response.headers.get('X-Cache-Shard'));
+      pm.test('still answers', () => pm.response.to.have.status(200));
+order: 34000

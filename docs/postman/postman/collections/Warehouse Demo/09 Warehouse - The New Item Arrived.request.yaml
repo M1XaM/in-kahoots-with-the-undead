@@ -1,0 +1,16 @@
+name: "09 Warehouse - The New Item Arrived"
+$kind: data-request
+type: postgres
+description: |-
+  Expected: one row, warehouse_demo.
+url: postgresql://localhost:5440/warehouse
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+query: |-
+  select i.item_id, i.name, i.type, (select max(started_at) from etl.runs) as loaded_at
+  from dw.dim_item i
+  where i.item_id = 'warehouse_demo'
+order: 9000

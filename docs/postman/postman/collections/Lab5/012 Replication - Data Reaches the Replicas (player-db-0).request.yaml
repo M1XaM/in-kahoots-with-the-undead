@@ -1,0 +1,20 @@
+name: "012 Replication - Data Reaches the Replicas (player-db-0)"
+$kind: data-request
+type: postgres
+description: |-
+  Grade 5. The player from 003 was written on the primary of player-db and is already on every replica. Send this for player-db-0, -1 and -2.
+
+  Connects to node player-db-0 on localhost:5441, published by docker-compose.dev.yml.
+
+  Expected: the same count on all three nodes; replica is true on two nodes and false on the primary. A stopped node (014) refuses the connection.
+url: postgresql://localhost:5441/player
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+query: |-
+  select pg_is_in_recovery() as replica, count(*) as lab5_players
+  from players
+  where username like 'lab5%'
+order: 12000

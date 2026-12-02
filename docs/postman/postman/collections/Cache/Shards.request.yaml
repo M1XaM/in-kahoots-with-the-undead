@@ -1,0 +1,13 @@
+name: "Shards"
+$kind: http-request
+description: |-
+  Each shard: its address, whether it answers and how many keys it holds right now.
+method: GET
+url: "http://localhost:6390/shards"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+      pm.test('every shard answers', () => pm.response.json().shards.forEach(s => pm.expect(s.up, s.shard).to.be.true));
+order: 1000

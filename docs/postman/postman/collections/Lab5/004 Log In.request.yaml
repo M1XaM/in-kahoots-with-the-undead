@@ -1,0 +1,25 @@
+name: "004 Log In"
+$kind: http-request
+description: |-
+  Keeps the token from the access_token cookie.
+method: POST
+url: "{{baseUrl}}/auth/login"
+headers:
+  - key: Content-Type
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{lab5Username}}",
+      "password": "hunter2hunter2"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+      const m = (pm.response.headers.get('Set-Cookie') || '').match(/access_token=([^;]+)/);
+      pm.test('token in the cookie', () => pm.expect(m).to.not.be.null);
+      pm.collectionVariables.set('lab5Token', m[1]);
+order: 4000

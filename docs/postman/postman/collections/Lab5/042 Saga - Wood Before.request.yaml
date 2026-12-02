@@ -1,0 +1,18 @@
+name: "042 Saga - Wood Before"
+$kind: http-request
+description: |-
+  Resource dropped the cached balances when it credited the wood.
+method: GET
+url: "{{baseUrl}}/resources/players/{{lab5PlayerId}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const wood = pm.response.json().balances.wood;
+      console.log('wood', wood);
+      pm.test('at least 20 wood', () => pm.expect(wood).to.be.at.least(20));
+      pm.collectionVariables.set('lab5Wood', wood);
+order: 42000

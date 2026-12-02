@@ -1,0 +1,28 @@
+name: "014 Failover - Stop the Primary of player-db"
+$kind: llm-request
+description: |-
+  Grade 5. Kill the primary; Patroni promotes the most up-to-date replica within seconds.
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "6533aa35-22ea-51d4-b89d-85856b3b0e3c"
+    value: |-
+      cd global && docker compose exec player-db-0 patronictl list     # note the Leader, e.g. player-db-1
+      docker compose stop <the leader>                          # e.g. docker compose stop player-db-1
+      # wait ~10 s (a clean stop releases the lock at once; a kill waits for the 20 s ttl)
+      docker compose exec player-db-0 patronictl list           # use a node that is still running
+
+      Expected: another node is Leader, the timeline (TL) went up by 1, the stopped node is missing.
+      HAProxy (hostname player-db) now routes port 5432 to the new primary; Player's DATABASE_URL did not change.
+    timestamp: 1795700000013
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 14000

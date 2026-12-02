@@ -1,0 +1,8 @@
+$kind: data-request
+url: postgresql://localhost:5440/warehouse-db
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+order: 1000

@@ -1,0 +1,15 @@
+name: "055 Saga - Hidden From Players"
+$kind: http-request
+description: |-
+  Internal only: a player's token gets 404.
+method: GET
+url: "{{baseUrl}}/sagas"
+headers:
+  - key: Authorization
+    value: "Bearer {{lab5Token}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('404', () => pm.response.to.have.status(404));
+order: 55000

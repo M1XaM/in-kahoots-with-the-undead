@@ -1,0 +1,17 @@
+name: "023 Auth Cache - Where the Session Lives"
+$kind: http-request
+description: |-
+  Grade 6, auth data. The gateway caches the verified claims of a token under auth:session:<sha256(token)> (never the token itself) for 300 s, so repeated requests skip the RS256 check.
+method: GET
+url: "{{baseUrl}}/internal/cache?token={{lab5Token}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const k = pm.response.json().keys;
+      console.log('session on', k.session.serving, '| revocation on', k.revoked.preference.slice(0, 2));
+      pm.test('session key is a hash', () => pm.expect(k.session.key).to.match(/^auth:session:[0-9a-f]{64}$/));
+order: 23000

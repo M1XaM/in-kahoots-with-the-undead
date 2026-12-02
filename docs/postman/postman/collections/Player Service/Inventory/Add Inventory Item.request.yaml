@@ -1,0 +1,17 @@
+name: Add Inventory Item
+$kind: http-request
+method: POST
+url: "{{baseUrl}}/players/{{playerId}}/inventory"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+  - key: Content-Type
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "itemId": "coffee",
+      "quantity": 3
+    }
+order: 1000

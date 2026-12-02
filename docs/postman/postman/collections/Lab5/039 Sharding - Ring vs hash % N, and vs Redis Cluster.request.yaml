@@ -1,0 +1,32 @@
+name: "039 Sharding - Ring vs hash % N, and vs Redis Cluster"
+$kind: llm-request
+description: |-
+  Grade 7 research. Numbers measured on 20 000 keys.
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "4ba1a1a2-4ce8-5ee7-a651-4c28f513ffdb"
+    value: |-
+      cd gateway && .venv/Scripts/python -m pytest -q tests/test_cache.py   (or: python -m pytest tests/test_cache.py)
+      Read global/docs/consistent-hashing.md.
+
+      Talking points:
+      - hash % N: 3 -> 4 shards moves 75.2% of keys, losing a shard moves 66.4%.
+      - our ring: 3 -> 4 moves 25.6% (all to the new shard), losing one moves 34.5% (only its own keys);
+        shares 34.5 / 32.0 / 33.5% thanks to 160 virtual nodes per shard.
+      - Redis Cluster: CRC16(key) mod 16384 hash slots, slot -> node table kept by the servers (gossip),
+        resharding migrates data, built-in replicas, at least 6 containers. We chose the client-side ring
+        because the data is only a cache: cold keys after a move are fine, and 3 independent shards are
+        the least that can break.
+    timestamp: 1795700000038
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 39000

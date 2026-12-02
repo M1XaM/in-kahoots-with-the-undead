@@ -1,0 +1,23 @@
+name: "038 Sharding - Start the Shard Again"
+$kind: llm-request
+description: |-
+  Grade 7.
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "11cba3cf-6266-53c4-b59d-68c13ee59c81"
+    value: |-
+      cd global && docker compose start <lab5Owner>
+      # after ~5 s the key is served by its owner again (cold: the first read is a miss)
+    timestamp: 1795700000037
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 38000

@@ -1,0 +1,12 @@
+name: "Keys by Pattern"
+$kind: http-request
+description: |-
+  Only the keys matching a pattern (* is any text): here the gateway's cached sessions. Try resource:player:*, auth:revoked:* or world:*.
+method: GET
+url: "http://localhost:6390/keys?pattern=auth:session:*"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+order: 3000

@@ -1,0 +1,17 @@
+name: "047 Saga - Its Log"
+$kind: http-request
+description: |-
+  Every step as stored in gateway-db, with the gateway instance that ran it.
+method: GET
+url: "{{baseUrl}}/sagas/{{lab5SagaId}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const log = pm.response.json().log.map((e) => e.step + ' ' + e.outcome);
+      console.log(log.join(' -> '));
+      pm.test('reserve, deliver, commit done', () => pm.expect(log).to.include.members(['reserve done', 'deliver done', 'commit done']));
+order: 47000

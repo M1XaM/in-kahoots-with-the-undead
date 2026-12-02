@@ -1,0 +1,23 @@
+name: "030 Log In Again"
+$kind: http-request
+description: |-
+  A fresh token for the next steps.
+method: POST
+url: "{{baseUrl}}/auth/login"
+headers:
+  - key: Content-Type
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{lab5Username}}",
+      "password": "hunter2hunter2"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+      pm.collectionVariables.set('lab5Token', (pm.response.headers.get('Set-Cookie') || '').match(/access_token=([^;]+)/)[1]);
+order: 30000
