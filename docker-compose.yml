@@ -140,7 +140,7 @@ services:
       replicas: ${GAME_EXTRA_REPLICAS:-1}
 
   base:
-    image: ${BASE_DOCKERHUB_USERNAME:-mixam052}/kahoots-base-service:${BASE_SERVICE_TAG:-4}
+    image: ${BASE_DOCKERHUB_USERNAME:-mixam052}/kahoots-base-service:${BASE_SERVICE_TAG:-5}
     restart: unless-stopped
     # instance-agnostic: the broker delivers each event to one replica, events and Idempotency-Keys
     # are deduplicated in the shared database; `docker compose up -d --scale base=3`
@@ -168,7 +168,7 @@ services:
         condition: service_started
 
   crafting:
-    image: ${CRAFTING_DOCKERHUB_USERNAME:-mixam052}/kahoots-crafting-service:${CRAFTING_SERVICE_TAG:-4}
+    image: ${CRAFTING_DOCKERHUB_USERNAME:-mixam052}/kahoots-crafting-service:${CRAFTING_SERVICE_TAG:-5}
     restart: unless-stopped
     # instance-agnostic like Base; `docker compose up -d --scale crafting=3`
     deploy:
