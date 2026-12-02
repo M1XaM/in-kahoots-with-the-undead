@@ -2214,7 +2214,8 @@ Resource types are open strings; the current set is `wood`, `metal`, `paper`, `f
 What players have built: base level, facilities, barricades, storage, Kiki.
 
 Every spend follows **reserve (Resource) → apply locally → commit (Resource)**; a failed local
-write releases the reservation.
+write releases the reservation. Kiki's reward also changes Player, so it is the gateway's
+[`spend-for-item` saga](#sagas) instead.
 
 **Costs** (Base's own table):
 
@@ -2229,8 +2230,9 @@ has only `storage` at level 1.
 
 **Auth:** Base reads the acting player from the `X-Player-Id` header set by the gateway, not from
 the cookie, and treats a request marked `X-Caller: client` as the player's. It calls Resource,
-World and Player through the broker over gRPC, and receives the `player.registered` topic from the
-broker at `POST /internal/events` (or `Endpoint.Deliver` on gRPC port 9087).
+World and the gateway's saga coordinator through the broker over gRPC, and receives the
+`player.registered` topic from the broker at `POST /internal/events` (or `Endpoint.Deliver` on gRPC
+port 9087).
 
 ### Endpoints
 
@@ -2322,9 +2324,12 @@ increment level → commit. Max level 3.
 
 **Caller:** client · **Auth:** cookie, `{id}` must equal `sub` · **Idempotent:** yes
 
-Spends the given food via Resource, rolls a reward (30 % chance), and if one drops delivers it with
-Player `POST /players/{id}/inventory/items`. If that delivery fails, the reservation is released
-and `409 REWARD_DELIVERY_FAILED` is returned so the client can retry with the same key.
+Spends the given food via Resource and rolls a reward (30 % chance, drawn from the
+`Idempotency-Key`, so a retry rolls the same). Without a reward: reserve → mark Kiki fed → commit.
+With one, the food and the item go through the `spend-for-item` saga whose id is the
+`Idempotency-Key` (reserve → Player add item → commit), and Kiki is marked fed once it completed. If
+Player refuses the item, the coordinator releases the reservation and `409 REWARD_DELIVERY_FAILED`
+is returned; nothing was spent.
 
 **Request body**
 
@@ -2337,8 +2342,10 @@ and `409 REWARD_DELIVERY_FAILED` is returned so the client can retry with the sa
 | Code | When |
 |---|---|
 | `200` | Fed; `reward` is null if nothing dropped |
+| `202` | The reward saga has not decided yet (`status: "pending"`, `sagaId`, `sagaStatus`, `sagaStep`); repeat with the same key |
 | `409 INSUFFICIENT_RESOURCES` | Not enough food |
-| `409 REWARD_DELIVERY_FAILED` | Player Service unavailable; nothing was spent |
+| `409 REWARD_DELIVERY_FAILED` | Player refused or did not answer; nothing was spent |
+| `409 IDEMPOTENCY_KEY_REUSED` | The key already started another saga |
 | `422 KIKI_NOT_HUNGRY` | Fed within the last 10 minutes |
 
 ```json
@@ -2451,8 +2458,8 @@ A player's level for `available` is the higher of Player's `GET /players/{id}` a
 `player.leveled_up` seen. Unlocked wings are global: once World reports a wing, every player has it.
 
 **Auth:** Crafting reads the acting player from the `X-Player-Id` header set by the gateway, not
-the cookie, and treats a request marked `X-Caller: client` as the player's. It calls Resource and
-Player through the broker over gRPC, and receives the `player.leveled_up`, `exam.completed` and
+the cookie, and treats a request marked `X-Caller: client` as the player's. It calls Player and the
+gateway's saga coordinator through the broker over gRPC, and receives the `player.leveled_up`, `exam.completed` and
 `world.wing_unlocked` topics from the broker at `POST /internal/events` (or `Endpoint.Deliver` on
 gRPC port 9088).
 
@@ -2487,9 +2494,11 @@ and unlocked wings (both tracked locally from consumed events).
 
 **Caller:** client · **Auth:** cookie · **Idempotent:** yes
 
-Flow: check availability → Resource `reservations` → Player `inventory/items` → Resource `commit`
-→ write the craft record. If the inventory call fails the reservation is released, no craft record
-is written and `409 DELIVERY_FAILED` is returned; the client can retry with the same key.
+Flow: check availability → the gateway's [`spend-for-item` saga](#sagas), whose id is the
+`Idempotency-Key` (Resource reserve → Player add item → Resource commit) → write the craft record,
+`craftId` = the saga id. The answer follows the saga's failed step: `reserve` → `409
+INSUFFICIENT_RESOURCES`, `deliver` → `409 DELIVERY_FAILED` (the coordinator released the
+reservation, no craft record is written). A retry with the same key finds the same saga.
 
 **Request body**
 
@@ -2502,10 +2511,13 @@ is written and `409 DELIVERY_FAILED` is returned; the client can retry with the 
 | Code | When |
 |---|---|
 | `201` | Crafted and delivered |
+| `202` | The saga has not decided yet (`status: "pending"`, `sagaId`, `sagaStatus`, `sagaStep`); repeat with the same key |
 | `403 RECIPE_LOCKED` | Requirements not met |
 | `404 RECIPE_NOT_FOUND` | No such recipe |
 | `409 INSUFFICIENT_RESOURCES` | Resource reservation refused |
-| `409 DELIVERY_FAILED` | Player Service unavailable; nothing was spent |
+| `409 DELIVERY_FAILED` | Player refused or did not answer; nothing was spent |
+| `409 IDEMPOTENCY_KEY_REUSED` | The key already started another saga |
+| `503 SERVICE_UNAVAILABLE` | The saga coordinator or its database is down; nothing was started |
 
 ```json
 // 201
