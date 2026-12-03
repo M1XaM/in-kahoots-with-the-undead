@@ -6,7 +6,7 @@ include:
 
 services:
   client:
-    image: ${CLIENT_DOCKERHUB_USERNAME:-mixam052}/kahoots-client:${CLIENT_SERVICE_TAG:-2}
+    image: ${CLIENT_DOCKERHUB_USERNAME:-mixam052}/kahoots-client:${CLIENT_SERVICE_TAG:-5}
     restart: unless-stopped
     environment:
       # the browser only calls the client's own /api, which nginx proxies to the gateway

@@ -1,0 +1,15 @@
+name: "045 Saga - Resource Side Applied"
+$kind: http-request
+description: |-
+  3 wood spent once (the repeat in 044 spent nothing). The commit dropped the cached balances.
+method: GET
+url: "{{baseUrl}}/resources/players/{{lab5PlayerId}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('3 wood spent once', () => pm.expect(pm.response.json().balances.wood).to.eql(Number(pm.collectionVariables.get('lab5Wood')) - 3));
+order: 45000

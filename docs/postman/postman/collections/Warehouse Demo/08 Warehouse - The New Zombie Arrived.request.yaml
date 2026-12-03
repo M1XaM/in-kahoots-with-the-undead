@@ -1,0 +1,16 @@
+name: "08 Warehouse - The New Zombie Arrived"
+$kind: data-request
+type: postgres
+description: |-
+  Expected: one row, Warehouse Demo Zombie, with the id 05 returned. loaded_at is when the ETL copied it.
+url: postgresql://localhost:5440/warehouse
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+query: |-
+  select z.zombie_id, z.type, z.name, (select max(started_at) from etl.runs) as loaded_at
+  from dw.dim_zombie z
+  where z.name = 'Warehouse Demo Zombie'
+order: 8000

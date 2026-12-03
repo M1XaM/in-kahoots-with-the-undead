@@ -1,0 +1,24 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/logs"
+  method: GET
+  headers:
+    X-Internal-Key: changeme
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    date: Thu, 12 Nov 2026 13:21:34 GMT
+    server: uvicorn
+    content-disposition: attachment; filename="logs-20261112T130634839Z-20261112T132134839Z.ndjson"
+    x-logs-sources: base-09a4249da4b6,base-a8f24e5d5e1c,broker-48aa7bb68a6e,crafting-1b67a4dce922,crafting-a695a360c113,game-10137490d86e,game-40d5e25c980e,gateway-02bd469ef9c3,player-cb3c809e8583,player-d80bff068e3f,resource-46701f800614,resource-c091db08a35d,zombie-18ea6b0afd08,zombie-1b5ecda2fab2
+    x-logs-missing: discovery=404,exam-3ceafd2dc152=404,exam-567e0874a5ec=404,world-34ba720b416b=404,world-e71eada472f8=404
+    content-length: "540"
+    content-type: application/x-ndjson
+    x-request-id: bbf0a3eb4c74433ea677cb2163e8e369
+  body:
+    type: json
+    content: |
+      {"time":"2026-11-12T13:19:58.325Z","level":"INFO","service":"gateway","instance":"gateway-02bd469ef9c3","msg":"logs collected","request_id":"0b9b3ff5baea466d88857a14790be636","sources":14,"missing":5,"lines":0,"since":"2026-11-12T13:04:58.242Z","until":"2026-11-12T13:19:58.242Z"}
+      {"time":"2026-11-12T13:19:58.325Z","level":"INFO","service":"gateway","instance":"gateway-02bd469ef9c3","msg":"request finished","request_id":"0b9b3ff5baea466d88857a14790be636","method":"GET","path":"/logs","status":200,"duration_ms":84,"caller":"anonymous"}
+order: 1000

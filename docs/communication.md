@@ -7,7 +7,7 @@
 
 | Service | Port | Path prefix |
 |---|---|---|
-| **Gateway** | 8080 | all of the below, plus `/ws/game`, `/logs`, `/health`, `/status`, `/metrics` |
+| **Gateway** | 8080 | all of the below, plus `/sagas` (internal), `/ws/game`, `/logs`, `/health`, `/status`, `/metrics` |
 | Message Broker | 8091 HTTP, 8092 gRPC | `/call/{service}/…`, `/topics`, `/dead-letters` (see [Message broker](#message-broker)) |
 | Service Discovery | 8089 | `/services` (see [Scaling](#scaling)) |
 | Player | 8081 | `/auth`, `/players`, `/trades` |
@@ -167,6 +167,117 @@ Before the broker every producer served its events on a `GET /events` WebSocket 
 `GET /ws/{producer}`. Services that have not moved yet still use it, with the gateway's
 `LEGACY_SERVICE_ROUTES=true`. New code publishes to and consumes from broker topics.
 
+## Sagas
+
+A change that spans several services' databases is a **saga** coordinated by the gateway: local
+transactions, one per service, each with a compensation that undoes it. No two-phase commit: a
+participant is never left holding locks until a coordinator decides. The coordinator stores every state change in
+`gateway-db` before the next step and calls the steps through the broker.
+
+| Saga | Steps (✗ = compensation, **pivot** = nothing is undone after it) | For |
+|---|---|---|
+| `spend-for-item` | Resource reserve, 900 s (✗ release) → **Player add item** → Resource commit | Crafting's craft, Base's Kiki reward |
+| `tourist-attack` | Zombie read → Resource steal (✗ refund) → **Player take XP** | Game's tourist zombie hit |
+
+**What a participant owes the coordinator:** every step and compensation is idempotent under its
+`Idempotency-Key` (or naturally), answers `4xx` only when it changed nothing, and a compensation with nothing to undo succeeds.
+
+> Player's `POST /players/{id}/inventory` (what it serves instead of the contract's
+> `.../inventory/items`) does not honour the key yet. The coordinator therefore never repeats it: a saga
+> that cannot tell whether it was applied becomes `stuck`.
+
+All routes need `X-Internal-Key`; anyone else gets `404`. Services reach them through the broker as
+`/call/gateway/sagas/...`.
+
+<details>
+<summary><b>POST</b> <code>/sagas/{name}</code> — Start a saga</summary>
+
+**Caller:** internal · **Auth:** `X-Internal-Key` · **Idempotent:** yes (the key is the saga's id)
+
+Waits up to `?wait=` seconds (default 5, 0-20) for the saga's end.
+
+```json
+// spend-for-item
+{ "playerId": 42, "resources": { "wood": 4 }, "itemId": "barricade_kit", "quantity": 1 }
+// tourist-attack; steps the zombie's abilities do not allow are skipped
+{ "playerId": 42, "zombieId": 9, "encounterId": "a5c2…", "xp": 25, "resources": { "food": 3 } }
+```
+
+| Code | When |
+|---|---|
+| `200` | Completed; body is the `Saga` |
+| `202` | Still `running` or `compensating`, or `stuck`; `Location: /sagas/{id}` |
+| `400 VALIDATION_ERROR` | Invalid body, or the `Idempotency-Key` is not a UUID |
+| `404 SAGA_NOT_FOUND` | No saga is called that |
+| `409` | Compensated: `{ "error": { the failed step's code and message }, "saga": Saga }` |
+| `409 IDEMPOTENCY_KEY_REUSED` | The key started another saga |
+| `503 SERVICE_UNAVAILABLE` | `gateway-db` does not answer |
+
+</details>
+
+<details>
+<summary><b>GET</b> <code>/sagas</code>, <code>/sagas/{id}</code> — Look at sagas</summary>
+
+**Caller:** internal · **Auth:** `X-Internal-Key` · **Idempotent:** —
+
+The list takes `?status=`, `?name=` and `?limit=` (50, max 200); one saga also has its `log`.
+`404 SAGA_NOT_FOUND`.
+
+</details>
+
+<details>
+<summary><b>POST</b> <code>/sagas/{id}/retry</code> — Continue a stuck saga</summary>
+
+**Caller:** internal (operator) · **Auth:** `X-Internal-Key` · **Idempotent:** no
+
+Calls the step it is stuck on again; with `?done=true`, after checking that the step was applied, skips it.
+
+| Code | When |
+|---|---|
+| `202` | It goes on; body is the `Saga` |
+| `404 SAGA_NOT_FOUND` | No such saga |
+| `409 SAGA_NOT_STUCK` | It is not stuck |
+
+</details>
+
+<details>
+<summary>Saga</summary>
+
+```
+Saga { sagaId: uuid, name: string, status: enum(running|compensating|completed|compensated|stuck),
+       step: string?, attempts: int, input: object, results: map<string, object>,
+       error: { step: string, code: string, message: string }?, createdAt: datetime, updatedAt: datetime,
+       log: [{ at: datetime, step: string, phase: string, outcome: string, by: string,
+               attempt: int?, code: string?, message: string? }]? }
+```
+
+</details>
+
+## Caching
+
+Three Valkey shards (`redis-0..2`) hold short-lived copies, placed by consistent hashing in the
+clients ([how and why](consistent-hashing.md)). A shard that fails is skipped, and with none up everything
+works from the databases.
+
+| Data | Owner | Kept for | Invalidated by |
+|---|---|---|---|
+| Verified token claims | Gateway | 300 s, at most the token's `exp` | `POST /auth/logout` (revocation on two shards) |
+| `GET /zombies`, `GET /zombies/{id}` | Zombie | 300 s | Any definition written |
+| `GET /resources/players/{id}`, its `/ledger` (newest page) | Resource | 30 s, at most the next reservation's expiry | The commit of any write to the player's rows |
+| `GET /exams/questions` (per `subject`), `GET /exams/questions/{id}` | Exam | 300 s | Any question created, replaced or deleted |
+| `GET /exams/players/{id}`, its `/achievements` | Exam | 60 s | One of the player's exams graded |
+| `GET /world/rooms` (per query), `/world/rooms/{id}`, `/world/wings`, `/world/wings/{id}`, `/world/spawn-points` (per query), `/world/spawn-points/{id}` | World | 300 s | Any map change committed: an admin write, or a wing unlocked by `exam.completed` |
+
+Cached answers carry `X-Cache: hit | miss | off` and `X-Cache-Shard`. Keys start with the service's name. Decisions
+(reserve, commit, steal, drawing an exam's questions) never read the cache. A `404` is never cached.
+
+Exam and World also read their plain GETs from a replica of their database (the cluster's HAProxy
+port 5433) and write on the primary (5432). An item a replica does not have yet is read from the
+primary, so a read right after a create never answers `404`. While the cluster elects a new primary,
+their requests are retried, then answered `503 DATABASE_UNAVAILABLE` with `Retry-After`. Their
+`GET /status` adds `checks.db_replica` (`up`, `primary` when HAProxy serves 5433 from the primary,
+`down`, `off`); only a primary that is down makes it `503`.
+
 ## Authentication
 
 ### Player session
@@ -211,6 +322,7 @@ events.
 |---|---|
 | Player, Exam, World, Zombie, Base, Crafting, Resource | PostgreSQL, one database per service |
 | Game | Redis (live session and timer state), PostgreSQL (session history) |
+| Gateway | PostgreSQL (its sagas) |
 | Broker | `events.log` on the `broker-data` volume (queues, dead letters, subscriptions) |
 
 ---
@@ -1827,8 +1939,8 @@ Zombie     { zombieId: int, type: ZombieType, name: string, subject: string?, sp
 The resource economy: per-player balances, gathering, spending, a ledger of every change.
 
 Spending is two-phase so a caller that fails after spending can undo it:
-**reserve → do the work → commit** (or release). Reservations not committed within 60 s are
-released automatically.
+**reserve → do the work → commit** (or release). Reservations not committed within `holdSeconds`
+(60 by default) are released automatically.
 
 **Auth:** Resource reads the acting player from `X-Player-Id` set by the gateway; it does not read
 the cookie, and treats a request marked `X-Caller: client` as the player's. It calls World through
@@ -1902,6 +2014,7 @@ resources are reserved or none.
 | Field | Type | Rules |
 |---|---|---|
 | `resources` | map<string,int> | Non-empty, every amount ≥ 1 |
+| `holdSeconds` | int? | 1-3600, default 60; a saga holds longer |
 
 **Responses**
 
@@ -1932,7 +2045,7 @@ Deducts the reserved amounts permanently and writes `spent` ledger entries.
 | `200` | Committed (or already committed) |
 | `404 RESERVATION_NOT_FOUND` | No such reservation |
 | `409 RESERVATION_RELEASED` | Already released through `DELETE`; reserve again |
-| `410 RESERVATION_EXPIRED` | Auto-released after 60 s; reserve again |
+| `410 RESERVATION_EXPIRED` | Auto-released when its hold ran out; reserve again |
 
 ```json
 // 200
@@ -1987,6 +2100,32 @@ Takes `min(requested, free balance)` per resource; never fails for insufficient 
 ```json
 // 200
 { "taken": { "food": 4, "wood": 3 } }
+```
+
+</details>
+
+<details>
+<summary><b>POST</b> <code>/resources/players/{id}/steal/refund</code> — Give back what an encounter stole</summary>
+
+**Caller:** internal (Gateway, compensation of the `tourist-attack` saga) · **Auth:** `X-Internal-Key` · **Idempotent:** yes (naturally)
+
+Returns what the ledger says the encounter took and has not given back, and writes `refunded`
+entries. Repeating it, or refunding an encounter that took nothing, changes nothing.
+
+**Request body**
+
+```json
+{ "encounterId": "a5c2…" }
+```
+
+| Code | When |
+|---|---|
+| `200` | Applied, or nothing was owed |
+| `404 PLAYER_NOT_FOUND` | No balances for this player |
+
+```json
+// 200
+{ "refunded": { "food": 4, "wood": 3 } }
 ```
 
 </details>
@@ -2059,7 +2198,7 @@ event is a no-op. Publishes `resource.gathered` after crediting.
 <summary>LedgerEntry</summary>
 
 ```
-LedgerEntry { entryId: uuid, kind: enum(gathered|spent|stolen), resourceType: string, amount: int,
+LedgerEntry { entryId: uuid, kind: enum(gathered|spent|stolen|refunded), resourceType: string, amount: int,
               nodeId: int?, actionId: uuid?, reservationId: uuid?, encounterId: string?, at: datetime }
 ```
 
@@ -2075,7 +2214,8 @@ Resource types are open strings; the current set is `wood`, `metal`, `paper`, `f
 What players have built: base level, facilities, barricades, storage, Kiki.
 
 Every spend follows **reserve (Resource) → apply locally → commit (Resource)**; a failed local
-write releases the reservation.
+write releases the reservation. Kiki's reward also changes Player, so it is the gateway's
+[`spend-for-item` saga](#sagas) instead.
 
 **Costs** (Base's own table):
 
@@ -2090,8 +2230,9 @@ has only `storage` at level 1.
 
 **Auth:** Base reads the acting player from the `X-Player-Id` header set by the gateway, not from
 the cookie, and treats a request marked `X-Caller: client` as the player's. It calls Resource,
-World and Player through the broker over gRPC, and receives the `player.registered` topic from the
-broker at `POST /internal/events` (or `Endpoint.Deliver` on gRPC port 9087).
+World and the gateway's saga coordinator through the broker over gRPC, and receives the
+`player.registered` topic from the broker at `POST /internal/events` (or `Endpoint.Deliver` on gRPC
+port 9087).
 
 ### Endpoints
 
@@ -2183,9 +2324,12 @@ increment level → commit. Max level 3.
 
 **Caller:** client · **Auth:** cookie, `{id}` must equal `sub` · **Idempotent:** yes
 
-Spends the given food via Resource, rolls a reward (30 % chance), and if one drops delivers it with
-Player `POST /players/{id}/inventory/items`. If that delivery fails, the reservation is released
-and `409 REWARD_DELIVERY_FAILED` is returned so the client can retry with the same key.
+Spends the given food via Resource and rolls a reward (30 % chance, drawn from the
+`Idempotency-Key`, so a retry rolls the same). Without a reward: reserve → mark Kiki fed → commit.
+With one, the food and the item go through the `spend-for-item` saga whose id is the
+`Idempotency-Key` (reserve → Player add item → commit), and Kiki is marked fed once it completed. If
+Player refuses the item, the coordinator releases the reservation and `409 REWARD_DELIVERY_FAILED`
+is returned; nothing was spent.
 
 **Request body**
 
@@ -2198,8 +2342,10 @@ and `409 REWARD_DELIVERY_FAILED` is returned so the client can retry with the sa
 | Code | When |
 |---|---|
 | `200` | Fed; `reward` is null if nothing dropped |
+| `202` | The reward saga has not decided yet (`status: "pending"`, `sagaId`, `sagaStatus`, `sagaStep`); repeat with the same key |
 | `409 INSUFFICIENT_RESOURCES` | Not enough food |
-| `409 REWARD_DELIVERY_FAILED` | Player Service unavailable; nothing was spent |
+| `409 REWARD_DELIVERY_FAILED` | Player refused or did not answer; nothing was spent |
+| `409 IDEMPOTENCY_KEY_REUSED` | The key already started another saga |
 | `422 KIKI_NOT_HUNGRY` | Fed within the last 10 minutes |
 
 ```json
@@ -2312,8 +2458,8 @@ A player's level for `available` is the higher of Player's `GET /players/{id}` a
 `player.leveled_up` seen. Unlocked wings are global: once World reports a wing, every player has it.
 
 **Auth:** Crafting reads the acting player from the `X-Player-Id` header set by the gateway, not
-the cookie, and treats a request marked `X-Caller: client` as the player's. It calls Resource and
-Player through the broker over gRPC, and receives the `player.leveled_up`, `exam.completed` and
+the cookie, and treats a request marked `X-Caller: client` as the player's. It calls Player and the
+gateway's saga coordinator through the broker over gRPC, and receives the `player.leveled_up`, `exam.completed` and
 `world.wing_unlocked` topics from the broker at `POST /internal/events` (or `Endpoint.Deliver` on
 gRPC port 9088).
 
@@ -2348,9 +2494,11 @@ and unlocked wings (both tracked locally from consumed events).
 
 **Caller:** client · **Auth:** cookie · **Idempotent:** yes
 
-Flow: check availability → Resource `reservations` → Player `inventory/items` → Resource `commit`
-→ write the craft record. If the inventory call fails the reservation is released, no craft record
-is written and `409 DELIVERY_FAILED` is returned; the client can retry with the same key.
+Flow: check availability → the gateway's [`spend-for-item` saga](#sagas), whose id is the
+`Idempotency-Key` (Resource reserve → Player add item → Resource commit) → write the craft record,
+`craftId` = the saga id. The answer follows the saga's failed step: `reserve` → `409
+INSUFFICIENT_RESOURCES`, `deliver` → `409 DELIVERY_FAILED` (the coordinator released the
+reservation, no craft record is written). A retry with the same key finds the same saga.
 
 **Request body**
 
@@ -2363,10 +2511,13 @@ is written and `409 DELIVERY_FAILED` is returned; the client can retry with the 
 | Code | When |
 |---|---|
 | `201` | Crafted and delivered |
+| `202` | The saga has not decided yet (`status: "pending"`, `sagaId`, `sagaStatus`, `sagaStep`); repeat with the same key |
 | `403 RECIPE_LOCKED` | Requirements not met |
 | `404 RECIPE_NOT_FOUND` | No such recipe |
 | `409 INSUFFICIENT_RESOURCES` | Resource reservation refused |
-| `409 DELIVERY_FAILED` | Player Service unavailable; nothing was spent |
+| `409 DELIVERY_FAILED` | Player refused or did not answer; nothing was spent |
+| `409 IDEMPOTENCY_KEY_REUSED` | The key already started another saga |
+| `503 SERVICE_UNAVAILABLE` | The saga coordinator or its database is down; nothing was started |
 
 ```json
 // 201

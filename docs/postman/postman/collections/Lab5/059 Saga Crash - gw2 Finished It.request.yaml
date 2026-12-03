@@ -1,0 +1,19 @@
+name: "059 Saga Crash - gw2 Finished It"
+$kind: http-request
+description: |-
+  Wait ~10 s, then send. The log shows steps run by two different gateway instances (the 'by' field).
+method: GET
+url: "{{brokerUrl}}/call/gateway/sagas/{{lab5CrashKey}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const b = pm.response.json();
+      const by = [...new Set(b.log.map((e) => e.by))];
+      console.log(b.log.map((e) => `${e.step} ${e.outcome || 'failed'} by ${e.by}`).join('\n'));
+      pm.test('completed', () => pm.expect(b.status).to.eql('completed'));
+      pm.test('two gateways worked on it', () => pm.expect(by.length).to.be.at.least(2));
+order: 59000

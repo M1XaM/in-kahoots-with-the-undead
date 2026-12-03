@@ -1,0 +1,19 @@
+name: "009 Warehouse - The New Player Arrives"
+$kind: data-request
+type: postgres
+description: |-
+  Grade 4. One row joined from two source databases.
+
+  Expected: the top row is the Lab 5 player (username lab5<timestamp>) with base_level 1: its player row came from player-db and its base from base-db, joined in the warehouse. Send it again after the sagas (043 onwards) and resources_spent goes up.
+url: postgresql://localhost:5440/warehouse
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+query: |-
+  select player_id, username, level, xp, base_level, resources_spent
+  from dw.player_report
+  order by player_id desc
+  limit 5
+order: 9000

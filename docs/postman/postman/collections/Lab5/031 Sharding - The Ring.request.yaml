@@ -1,0 +1,22 @@
+name: "031 Sharding - The Ring"
+$kind: http-request
+description: |-
+  Grade 7. 3 independent Valkey shards; each client (gateway, Resource, Zombie, Exam, World) places a key on the first of 160 points per shard clockwise from md5(key) on a 2^64 ring. ring_share is each shard's part of the ring (about 1/3). preference is the key's owner, then where it goes if the owner is down.
+method: GET
+url: "{{baseUrl}}/internal/cache?key=resource:player:{{lab5PlayerId}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const b = pm.response.json();
+      b.shards.forEach((s) => console.log(s.shard, 'share', s.ring_share, 'up', s.up, 'keys', s.keys));
+      const k = b.keys['resource:player:' + pm.collectionVariables.get('lab5PlayerId')];
+      console.log('owner', k.owner, 'then', k.preference.slice(1));
+      pm.test('3 shards up', () => pm.expect(b.shards.filter((s) => s.up).length).to.eql(3));
+      pm.test('even split', () => b.shards.forEach((s) => pm.expect(s.ring_share).to.be.within(0.25, 0.42)));
+      pm.collectionVariables.set('lab5Owner', k.owner);
+      pm.collectionVariables.set('lab5Next', k.preference[1]);
+order: 31000

@@ -1,0 +1,31 @@
+name: "053 Saga - Zombie That Cannot Steal"
+$kind: http-request
+description: |-
+  Zombie 2 (Mop Master) has no steal ability: refused at the first step.
+method: POST
+url: "{{baseUrl}}/sagas/tourist-attack?wait=10"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+  - key: Content-Type
+    value: "application/json"
+  - key: Idempotency-Key
+    value: "{{$guid}}"
+body:
+  type: json
+  content: |-
+    {
+      "playerId": {{lab5PlayerId}},
+      "zombieId": 2,
+      "encounterId": "lab5-{{$timestamp}}",
+      "xp": 5,
+      "resources": {
+        "wood": 1
+      }
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('409 ZOMBIE_CANNOT_STEAL', () => pm.expect(pm.response.json().error.code).to.eql('ZOMBIE_CANNOT_STEAL'));
+order: 53000

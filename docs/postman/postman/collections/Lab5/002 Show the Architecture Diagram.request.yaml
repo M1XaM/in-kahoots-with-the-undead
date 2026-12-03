@@ -1,0 +1,27 @@
+name: "002 Show the Architecture Diagram"
+$kind: llm-request
+description: |-
+  Grades 2-3.
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "a08b18a9-7568-53ec-aaad-cd3b10daa1c2"
+    value: |-
+      Open global/docs/architecture.png (source: global/docs/architecture.drawio).
+      Point out:
+      - forgotten components now drawn: message broker (Camus), Service Discovery, Prometheus + Grafana;
+      - Lab 5: Data Warehouse (warehouse-db) and its ETL job (warehouse-etl), the 3 Valkey cache shards
+        (redis-0..2), a 3-node Patroni cluster + HAProxy per service database, etcd, and the saga
+        coordinator in the gateway with its own gateway-db.
+    timestamp: 1795700000001
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 2000

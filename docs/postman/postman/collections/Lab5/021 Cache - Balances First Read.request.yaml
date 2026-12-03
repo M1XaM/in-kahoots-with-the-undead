@@ -1,0 +1,17 @@
+name: "021 Cache - Balances First Read"
+$kind: http-request
+description: |-
+  Resource caches a player's balances for 30 s; any write to the player's rows drops them.
+method: GET
+url: "{{baseUrl}}/resources/players/{{lab5PlayerId}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const c = pm.response.headers.get('X-Cache');
+      console.log('X-Cache', c, 'X-Cache-Shard', pm.response.headers.get('X-Cache-Shard'));
+      pm.test('cached answer', () => pm.expect(['hit', 'miss']).to.include(c));
+order: 21000

@@ -1,0 +1,15 @@
+name: "049 Saga - Compensation Log"
+$kind: http-request
+method: GET
+url: "{{baseUrl}}/sagas/{{lab5CompensatedId}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const log = pm.response.json().log.map((e) => e.step + ' ' + e.outcome);
+      console.log(log.join(' -> '));
+      pm.test('deliver refused, reserve undone', () => pm.expect(log).to.include.members(['reserve done', 'deliver refused', 'reserve undone']));
+order: 49000

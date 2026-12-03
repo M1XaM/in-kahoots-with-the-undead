@@ -16,18 +16,7 @@ wings of the university to explore, tying academic progress directly to survival
 [![base-service](https://img.shields.io/docker/v/mixam052/kahoots-base-service?sort=date&label=base-service&color=2496ED&logo=docker&logoColor=white)](https://hub.docker.com/r/mixam052/kahoots-base-service)
 [![crafting-service](https://img.shields.io/docker/v/mixam052/kahoots-crafting-service?sort=date&label=crafting-service&color=2496ED&logo=docker&logoColor=white)](https://hub.docker.com/r/mixam052/kahoots-crafting-service)
 
-[![service-discovery postman](https://img.shields.io/badge/service--discovery-postman-FF6C37?logo=postman&logoColor=white)](docs/postman/service-discovery)
-[![player-service postman](https://img.shields.io/badge/player--service-postman-FF6C37?logo=postman&logoColor=white)](docs/postman/player-service)
-[![game-service postman](https://img.shields.io/badge/game--service-postman-FF6C37?logo=postman&logoColor=white)](docs/postman/game-service)
-[![exam-service postman](https://img.shields.io/badge/exam--service-postman-FF6C37?logo=postman&logoColor=white)](docs/postman/exam-service)
-[![world-service postman](https://img.shields.io/badge/world--service-postman-FF6C37?logo=postman&logoColor=white)](docs/postman/world-service)
-[![zombie-service postman](https://img.shields.io/badge/zombie--service-postman-FF6C37?logo=postman&logoColor=white)](docs/postman/zombie-service)
-[![resource-service postman](https://img.shields.io/badge/resource--service-postman-FF6C37?logo=postman&logoColor=white)](docs/postman/resource-service)
-[![base-service postman](https://img.shields.io/badge/base--service-postman-FF6C37?logo=postman&logoColor=white)](docs/postman/base-service)
-[![crafting-service postman](https://img.shields.io/badge/crafting--service-postman-FF6C37?logo=postman&logoColor=white)](docs/postman/crafting-service)
-[![broker postman](https://img.shields.io/badge/broker-postman-FF6C37?logo=postman&logoColor=white)](docs/postman/broker)
-[![operations postman](https://img.shields.io/badge/logs%20%26%20metrics-postman-FF6C37?logo=postman&logoColor=white)](docs/postman/operations)
-[![all services postman](https://img.shields.io/badge/all%20services-postman-FF6C37?logo=postman&logoColor=white)](docs/postman/all-services)
+[![postman](https://img.shields.io/badge/all%20services-postman-FF6C37?logo=postman&logoColor=white)](docs/postman)
 
 
 ## Architecture
@@ -45,6 +34,13 @@ wings of the university to explore, tying academic progress directly to survival
 - **Resource**: per-player resource balances and the gather/spend economy
 - **Base**: what players have built: base level, facilities, barricades
 - **Crafting**: recipes and crafting, delivering items into Player's inventory
+- **Databases**: each service owns a 3-node Postgres cluster (Patroni, one primary and two
+  streaming replicas, automatic failover through etcd) behind an HAProxy under the service's
+  `<service>-db` hostname
+- **Data warehouse**: `warehouse-db` with a star schema, filled every minute by `warehouse-etl` from every
+  database's replicas
+- **Cache**: three Valkey shards split with consistent hashing: the Gateway's auth data (cached
+  token claims, logout revocations) and the GET answers of Zombie, Resource, Exam and World
 
 Clients reach the REST APIs through the Gateway, which verifies the login and forwards each
 request to the broker as `/call/{service}/...`; services call each other the same way, with
@@ -57,14 +53,14 @@ registration. Only Game's Socket.IO connection still goes directly from the brow
 Game orchestrates a session by calling World, Zombie and Exam; Resource, Base and Crafting react to
 what Game reports via topics, and publish their own events (level-ups, exam results, wing unlocks)
 for services that depend on them. The diagram's source is [`docs/architecture.drawio`](docs/architecture.drawio).
-See the [Communication Contract](docs/communication.md) for the full endpoint and event contract
-(not yet rewritten for the broker; tracked by the Lab 4 contract tasks).
+See the [Communication Contract](docs/communication.md) for the full endpoint and event contract.
 
 ## Running
 
-`docker-compose.yml` brings up every published service together, each with its own Postgres
-instance (one DB per service, no shared tables), pulling images from Docker Hub — it never builds
-from a service's Dockerfile.
+`docker-compose.yml` brings up every published service together, each with its own replicated
+Postgres cluster (one DB per service, no shared tables; see [Data layer](#data-layer)), pulling the
+service images from Docker Hub — it never builds from a service's Dockerfile. The one image built
+locally is the Patroni node (`db/patroni/`), on the first `docker compose up`.
 
 Requirements: Docker with Compose v2, and the service ports below free on your machine.
 
@@ -121,8 +117,7 @@ browser sockets all land on `game`; the others serve REST and the `/events` stre
 - **Repository:** [`services/gateway`](https://github.com/TimurCravtov/KahootWithUndeadGateway),
   Python / FastAPI (the lab's "banned" language).
 - **Image:** [`timurcravtov/gateway`](https://hub.docker.com/r/timurcravtov/gateway), version set
-  by `GATEWAY_SERVICE_TAG` (currently `3`; the Lab 4 behaviour below needs the image released from
-  the gateway's Lab 4 branch).
+  by `GATEWAY_SERVICE_TAG` (currently `5`, the lab number; the auth cache and sagas below need it).
 - **Routes** by the first path segment to the owning service (prefixes in the
   [Communication Contract](docs/communication.md#conventions)) **through the message broker**:
   `Broker.Call` over gRPC (`GATEWAY_BROKER_TRANSPORT=grpc`, or `http` for `/call/{service}/...`).
@@ -153,7 +148,9 @@ browser sockets all land on `game`; the others serve REST and the `/events` stre
 - **Repository:** [`services/service-discovery`](https://github.com/inercaso/KahootWithUndeadDiscovery),
   Python / FastAPI (the lab's "banned" language).
 - **Image:** [`inercaso/service-discovery`](https://hub.docker.com/r/inercaso/service-discovery),
-  version set by `DISCOVERY_SERVICE_TAG` (currently `3`).
+  version set by `DISCOVERY_SERVICE_TAG` (currently `4`: it keeps each instance's `topics` and
+  `grpc_url`, which the broker needs to deliver events and to call over gRPC, and serves
+  `GET /internal/logs` and `GET /metrics`).
 - **Registry:** every instance registers itself on startup (`POST /services/register` with its own
   container address), sends a heartbeat every few seconds and deregisters on shutdown; every service
   gets `DISCOVERY_URL: http://discovery:8089`. The gateway fetches `GET /services` every 2 s and
@@ -173,9 +170,8 @@ browser sockets all land on `game`; the others serve REST and the `/events` stre
   `topics` it consumes (the broker subscribes the service). It also serves `GET /metrics` and
   `GET /internal/logs` like every service.
 - **Try it:** `curl -H 'X-Internal-Key: changeme' localhost:8089/services` lists every instance with
-  its health and load; `GET /status` and `GET /health` are public. The Postman collection in
-  [`docs/postman/service-discovery`](docs/postman/service-discovery) (also as a single importable
-  `service-discovery.postman_collection.json`) walks the registry (register, heartbeat, report a
+  its health and load; `GET /status` and `GET /health` are public. The Postman folder
+  [`Service Discovery`](docs/postman/collections/All%20Services/Service%20Discovery) walks the registry (register, heartbeat, report a
   failure, deregister) and sends requests through the gateway to show `X-Upstream-Instance`
   changing between replicas. Swagger UI at
   http://localhost:8089/docs; API reference:
@@ -329,7 +325,7 @@ Defaults are the design's proposals, not confirmed.
 - **Repository:** [`services/client`](https://github.com/M1XaM/kahoots-client), React / Vite, served
   by nginx. Runs from `docker-compose.client.yml`, which includes the whole backend.
 - **Image:** [`mixam052/kahoots-client`](https://hub.docker.com/r/mixam052/kahoots-client), version
-  set by `CLIENT_SERVICE_TAG` (currently `2`).
+  set by `CLIENT_SERVICE_TAG` (currently `5`, the lab number).
 - **Talks to:** the Gateway only. The browser calls the client's own `/api`, which nginx proxies
   to `http://gateway:8080`, so no service is reached directly.
 - **Has:** one page per service, a status page for all of them, and the gateway's access rules
@@ -343,18 +339,18 @@ Defaults are the design's proposals, not confirmed.
 ### Player Service
 
 - **Image:** [`timurcravtov/player-service`](https://hub.docker.com/r/timurcravtov/player-service),
-  version set by `PLAYER_SERVICE_TAG` (default `4`).
+  version set by `PLAYER_SERVICE_TAG` (default `5`).
 - **Needs:** its own Postgres (`player-db`, started by compose); password defaults to `qwerty`, override with `PLAYER_POSTGRES_PASSWORD`.
 - **Talks to:** Game, over its event stream: it asks the gateway for the stream URL (`GATEWAY_URL`) and
   keeps `online` in step with `game.presence_changed`. It issues the login cookie, publishes the JWKS
   the gateway verifies it with, serves `POST /players/{id}/xp` and streams `player.registered` and
   `player.leveled_up` on `ws://player:8081/events`.
-- **Try it:** Postman collection in [`docs/postman/player-service`](docs/postman/player-service).
+- **Try it:** the [`Player Service`](docs/postman/collections/All%20Services/Player%20Service) folder of the Postman collection.
 
 ### Game Service
 
 - **Image:** [`timurcravtov/game-service`](https://hub.docker.com/r/timurcravtov/game-service),
-  version set by `GAME_SERVICE_TAG` (default `4`), `game` plus `GAME_EXTRA_REPLICAS` (1) `game-replica` replicas.
+  version set by `GAME_SERVICE_TAG` (default `5`), `game` plus `GAME_EXTRA_REPLICAS` (1) `game-replica` replicas.
 - **Needs:** its own Postgres (`game-db`, started by compose); password defaults to `qwerty`, override with `GAME_POSTGRES_PASSWORD`.
 - **Scaling:** instance-agnostic: lobbies, the event outbox and which sockets are joined (so
   `game.presence_changed` fires when a player's first socket anywhere joins and their last one
@@ -365,13 +361,13 @@ Defaults are the design's proposals, not confirmed.
   depends on them will fail; creating lobbies works on its own. Game reads the acting player from
   `X-Player-Id`; the Socket.IO handshake checks the login cookie itself against Player's JWKS and
   publishes `game.presence_changed` on `ws://game:8082/events`.
-- **Try it:** Postman collection in [`docs/postman/game-service`](docs/postman/game-service).
+- **Try it:** the [`Game Service`](docs/postman/collections/All%20Services/Game%20Service) folder of the Postman collection.
   Log in through the Player collection first, since Game authenticates with the login cookie.
 
 ### Exam Service
 
 - **Image:** [`inercaso/exam-service`](https://hub.docker.com/r/inercaso/exam-service),
-  version set by `EXAM_SERVICE_TAG` (currently `4`, the lab number; `latest` points at the newest),
+  version set by `EXAM_SERVICE_TAG` (currently `5`, the lab number; `latest` points at the newest),
   `EXAM_REPLICAS` (2) replicas.
 - **Needs:** its own Postgres (`exam-db`, started by compose and seeded with the question bank and
   achievements from [`db/exam-service/init.sql`](db/exam-service/init.sql)); password defaults to
@@ -388,13 +384,16 @@ Defaults are the design's proposals, not confirmed.
   load. The outbox, idempotency keys and encounter ids live in Postgres: one replica relays the
   outbox at a time, and an `Idempotency-Key` is claimed before `POST /exams` runs, so the same
   request on another replica answers `409 IDEMPOTENCY_KEY_IN_USE` while the first runs.
-- **Operations:** `GET /internal/logs` (collected by the gateway's `GET /logs`) and `GET /metrics`
-  (Prometheus job `exam`).
+- **Cache and replica:** the question bank (300 s, `EXAM_CACHE_TTL_S`) and each player's history
+  and achievements (60 s) are cached on the Valkey shards (`EXAM_REDIS_SHARDS`), dropped when a
+  question changes or the player's exam is graded. Plain GETs read a replica of `exam-db` (port
+  5433), writes and grading go to the primary; a primary failover is retried, then answered `503`.
+- **Operations:** `GET /internal/logs` (collected by the gateway's `GET /logs`), `GET /metrics`
+  (Prometheus job `exam`) and `GET /internal/cache?key=` (the ring, like the gateway's).
 - **Limits:** a request past `EXAM_TASK_TIMEOUT_MS` (default 10 s) answers `408 REQUEST_TIMEOUT`;
   beyond `EXAM_MAX_CONCURRENT_TASKS` (default 100) in flight, `429 TOO_MANY_REQUESTS` with
   `Retry-After`.
-- **Try it:** the Postman collection in [`docs/postman/exam-service`](docs/postman/exam-service)
-  (also as a single importable `exam-service.postman_collection.json`): players go through the
+- **Try it:** the [`Exam Service`](docs/postman/collections/All%20Services/Exam%20Service) folder of the Postman collection: players go through the
   Gateway, service-to-service requests through the broker. Run **Auth (run first)** to register and
   log in a player, then create and answer an exam; **Operations** shows logs, metrics and the
   `403` / `404` for internal routes.
@@ -402,7 +401,7 @@ Defaults are the design's proposals, not confirmed.
 ### World Service
 
 - **Image:** [`inercaso/world-service`](https://hub.docker.com/r/inercaso/world-service),
-  version set by `WORLD_SERVICE_TAG` (currently `4`, the lab number; `latest` points at the newest),
+  version set by `WORLD_SERVICE_TAG` (currently `5`, the lab number; `latest` points at the newest),
   `WORLD_REPLICAS` (2) replicas.
 - **Needs:** its own Postgres (`world-db`, started by compose and seeded with the campus map from
   [`db/world-service/init.sql`](db/world-service/init.sql)); password defaults to `qwerty`,
@@ -416,12 +415,15 @@ Defaults are the design's proposals, not confirmed.
   load. The broker delivers each event to one replica; a repeat is a `duplicate`
   (`processed_events`, written in the same transaction as the wing update), and one replica relays
   the outbox at a time, so a wing is unlocked and announced once.
-- **Operations:** `GET /internal/logs` (collected by the gateway's `GET /logs`) and `GET /metrics`
-  (Prometheus job `world`).
+- **Cache and replica:** every map GET (rooms, wings, spawn points) is cached on the Valkey shards
+  (300 s, `WORLD_CACHE_TTL_S`, `WORLD_REDIS_SHARDS`) and dropped once any change to the map commits,
+  including a wing unlocked by `exam.completed`, so the unlock shows on the next read. Map GETs read a
+  replica of `world-db` (port 5433), writes and events go to the primary.
+- **Operations:** `GET /internal/logs` (collected by the gateway's `GET /logs`), `GET /metrics`
+  (Prometheus job `world`) and `GET /internal/cache?key=`.
 - **Limits:** `WORLD_TASK_TIMEOUT_MS` (default 10 s, then `408 REQUEST_TIMEOUT`) and
   `WORLD_MAX_CONCURRENT_TASKS` (default 100, then `429 TOO_MANY_REQUESTS` with `Retry-After`).
-- **Try it:** the Postman collection in [`docs/postman/world-service`](docs/postman/world-service)
-  (also as a single importable `world-service.postman_collection.json`): players go through the
+- **Try it:** the [`World Service`](docs/postman/collections/All%20Services/World%20Service) folder of the Postman collection: players go through the
   Gateway, service-to-service requests and events through the broker. Run **Auth (run first)**,
   then pass an exam through the Exam collection and the matching wing shows `unlocked: true`;
   **Events** publishes `exam.completed` to the broker topic directly.
@@ -429,7 +431,7 @@ Defaults are the design's proposals, not confirmed.
 ### Zombie Service
 
 - **Image:** [`nevaletik/kahoot-zombie-service`](https://hub.docker.com/r/nevaletik/kahoot-zombie-service),
-  version set by `ZOMBIE_SERVICE_TAG` (currently `3`, the lab number; each release is also tagged
+  version set by `ZOMBIE_SERVICE_TAG` (currently `5`, the lab number; each release is also tagged
   `<lab>.<minor>.<patch>` and `latest`), `ZOMBIE_REPLICAS` (2) replicas.
 - **Needs:** its own Postgres (`zombie-db`, started by compose and seeded from
   [`db/zombie-service/init.sql`](db/zombie-service/init.sql) with ten definitions: ids `5`/`6`/`7`
@@ -442,8 +444,7 @@ Defaults are the design's proposals, not confirmed.
   (`503` while its database is down). Definitions live only in `zombie-db`, so any replica answers
   any request. It calls no other service, so it has no circuit breaker.
 - **Logs:** one JSON line per event in the shared format; `ZOMBIE_LOG_LEVEL` (`info`).
-- **Try it:** the Postman collection in [`docs/postman/zombie-service`](docs/postman/zombie-service)
-  (also as a single importable `zombie-service.postman_collection.json`) goes through the Gateway:
+- **Try it:** the [`Zombie Service`](docs/postman/collections/All%20Services/Zombie%20Service) folder of the Postman collection goes through the Gateway:
   run **Auth (run first)** to register and log in a player. API reference:
   [`docs/openapi/zombie-service.openapi.json`](docs/openapi/zombie-service.openapi.json) (Swagger UI
   is served at `/docs` on the service port, which compose does not publish).
@@ -451,7 +452,7 @@ Defaults are the design's proposals, not confirmed.
 ### Resource Service
 
 - **Image:** [`nevaletik/kahoot-resource-service`](https://hub.docker.com/r/nevaletik/kahoot-resource-service),
-  version set by `RESOURCE_SERVICE_TAG` (currently `3`, the lab number; each release is also tagged
+  version set by `RESOURCE_SERVICE_TAG` (currently `5`, the lab number; each release is also tagged
   `<lab>.<minor>.<patch>` and `latest`), `RESOURCE_REPLICAS` (2) replicas.
 - **Needs:** its own Postgres (`resource-db`, started by compose and seeded from
   [`db/resource-service/init.sql`](db/resource-service/init.sql) with balances and ledger history
@@ -474,8 +475,7 @@ Defaults are the design's proposals, not confirmed.
   it; the failing instance named by `X-Upstream-Instance` is reported to Discovery, otherwise calls
   fail fast for 35 s and a single trial call decides whether it closes.
 - **Logs:** one JSON line per event in the shared format; `RESOURCE_LOG_LEVEL` (`info`).
-- **Try it:** the Postman collection in [`docs/postman/resource-service`](docs/postman/resource-service)
-  (also as a single importable `resource-service.postman_collection.json`) goes through the Gateway:
+- **Try it:** the [`Resource Service`](docs/postman/collections/All%20Services/Resource%20Service) folder of the Postman collection goes through the Gateway:
   run **Auth (run first)** to register and log in a player, who gets zero balances from
   `player.registered`. Players `1`-`3` are seeded; the Events folder gives player 42 balances. API
   reference: [`docs/openapi/resource-service.openapi.json`](docs/openapi/resource-service.openapi.json)
@@ -484,10 +484,12 @@ Defaults are the design's proposals, not confirmed.
 ### Base Service
 
 - **Image:** [`mixam052/kahoots-base-service`](https://hub.docker.com/r/mixam052/kahoots-base-service),
-  version set by `BASE_SERVICE_TAG` (currently `4`), `BASE_REPLICAS` (2) replicas.
+  version set by `BASE_SERVICE_TAG` (currently `5`, the lab number; the Kiki reward saga needs it), `BASE_REPLICAS` (2) replicas.
 - **Needs:** its own Postgres (`base-db`, started by compose); password defaults to `qwerty`, override with `BASE_POSTGRES_PASSWORD`.
-- **Talks to:** Resource, World and Player through the message broker over gRPC (`Broker.Call` on
-  `broker:8092`; `BASE_BROKER_TRANSPORT=http` uses `/call/{service}/...`). Until they run, spending
+- **Talks to:** Resource and World through the message broker over gRPC (`Broker.Call` on
+  `broker:8092`; `BASE_BROKER_TRANSPORT=http` uses `/call/{service}/...`), and the gateway's saga
+  coordinator for Kiki's reward (`/call/gateway/sagas/spend-for-item`: Resource reserve → Player add
+  item → Resource commit, keyed by the feed's `Idempotency-Key`). Until they run, spending
   endpoints (upgrades, barricades, Kiki) return `503 SERVICE_UNAVAILABLE`; reading and creating bases
   work on their own. The broker calls Base back over gRPC (`broker.v1.Endpoint` on port 9087,
   registered as `grpc_url`) and delivers the `player.registered` topic, declared in its Discovery
@@ -502,18 +504,21 @@ Defaults are the design's proposals, not confirmed.
 - **Circuit breaker / load balancing:** none of its own any more, the broker does both.
 - **Logs:** one JSON line per event in the shared format; `BASE_LOG_LEVEL` (`info`).
 - **Metrics:** `GET /metrics`, scraped by Prometheus (see [Monitoring](#monitoring)).
-- **Try it:** Postman collection in [`docs/postman/base-service`](docs/postman/base-service).
+- **Try it:** the [`Base Service`](docs/postman/collections/All%20Services/Base%20Service) folder of the Postman collection.
 
 ### Crafting Service
 
 - **Image:** [`mixam052/kahoots-crafting-service`](https://hub.docker.com/r/mixam052/kahoots-crafting-service),
-  version set by `CRAFTING_SERVICE_TAG` (currently `4`), `CRAFTING_REPLICAS` (2) replicas.
+  version set by `CRAFTING_SERVICE_TAG` (currently `5`, the lab number; the craft saga needs it), `CRAFTING_REPLICAS` (2) replicas.
 - **Needs:** its own Postgres (`crafting-db`, started by compose); password defaults to `qwerty`, override with `CRAFTING_POSTGRES_PASSWORD`.
   Seeded from [`db/crafting-service/init.sql`](db/crafting-service/init.sql) with five recipes
   (two gated: one by level, one by a passed math exam and the Math Wing); their output items are
   seeded into Player's catalogue by [`db/player-service/init.sql`](db/player-service/init.sql).
-- **Talks to:** Resource and Player through the message broker over gRPC, like Base. Until they run,
-  crafting returns `503 SERVICE_UNAVAILABLE`; recipes and availability work on their own. The broker
+- **Talks to:** Player (levels) through the message broker over gRPC, like Base. A craft is the
+  gateway's `spend-for-item` saga (`/call/gateway/sagas/spend-for-item`: Resource reserve → Player add
+  item → Resource commit, keyed by the craft's `Idempotency-Key`); the craft record is written once the
+  saga completed, under its id. Until they run, crafting returns `503 SERVICE_UNAVAILABLE`; recipes and
+  availability work on their own. The broker
   calls it back over gRPC (port 9088) and delivers the `player.leveled_up`, `exam.completed` and
   `world.wing_unlocked` topics to track levels, passed subjects and unlocked wings.
 - **Limits:** `CRAFTING_TASK_TIMEOUT_MS` (`408`) and `CRAFTING_MAX_CONCURRENT_TASKS` (`429`), per replica.
@@ -521,7 +526,132 @@ Defaults are the design's proposals, not confirmed.
   replica, events applied once, `Idempotency-Key` claimed before a craft runs.
 - **Circuit breaker / load balancing:** none of its own, the broker does both.
 - **Logs:** shared JSON format; `CRAFTING_LOG_LEVEL` (`info`). **Metrics:** `GET /metrics`.
-- **Try it:** Postman collection in [`docs/postman/crafting-service`](docs/postman/crafting-service).
+- **Try it:** the [`Crafting Service`](docs/postman/collections/All%20Services/Crafting%20Service) folder of the Postman collection.
+
+## Data layer
+
+Databases, the data warehouse and the auth cache, in [`docker-compose.db.yml`](docker-compose.db.yml)
+(included by `docker-compose.yml`) and [`db/`](db).
+
+### Replication and failover
+
+Every service database is a **3-node Postgres 16 cluster managed by Patroni**: one primary and two
+replicas that copy it with Postgres' built-in streaming replication (each through its own replication
+slot). The nodes are `<service>-db-0`, `-1` and `-2`; `etcd` stores each cluster's leader lock.
+
+- **The primary dies:** it stops renewing its leader lock in etcd. The lock expires after `ttl`
+  (20 s; on a clean `docker stop` the primary hands it over at once). The most up-to-date replica
+  takes it and is promoted, and never one more than 1 MB of WAL behind. The other replica switches
+  to streaming from the new primary.
+- **The old primary comes back:** it finds the lock held by another node, so it never takes writes.
+  Patroni rewinds it to the new timeline (`pg_rewind`) and it rejoins as a replica of the new primary.
+- **The services keep their connection settings:** each cluster has an **HAProxy under the old
+  hostname** (`player-db`, `base-db`, ...). It asks every node's Patroni REST API who is primary
+  (`GET /primary`, every 2 s) and routes `:5432` to the primary only. Connections still open to a
+  node that is no longer primary are cut, so the services' pools reconnect to the new one.
+  `:5433` reaches a replica (read-only), or the primary when no replica is up. HAProxy only reports
+  healthy once its cluster has a primary, and the services wait for that.
+- **Reads from the replicas:** Exam and World send their plain GETs to `:5433`
+  (`DATABASE_REPLICA_URL`) and their writes to `:5432`. A broken replica connection falls back to the
+  primary, and operations that hit the failover are retried, then answered `503 DATABASE_UNAVAILABLE`
+  with `Retry-After`. The warehouse ETL also reads the replicas.
+
+```
+docker compose exec base-db-0 patronictl list                 # roles, timeline, replication lag
+docker compose stop base-db-1                                 # stop the primary (whichever node it is)
+docker compose exec base-db-0 patronictl list                 # a replica took over, the TL went up
+docker compose start base-db-1                                # it comes back as a replica
+docker compose exec base-db-0 patronictl switchover --force   # hand the primary role over on purpose
+```
+
+A clean stop gives a new primary in about 8 s, and a `docker compose kill` in about 20 s (the lock
+`ttl`). Requests through the gateway may fail for a little longer: until the broker's circuit
+breakers for the service close again. Each node takes about 50–70 MB (Postgres with
+`shared_buffers=16MB`, plus Patroni), about 1.4 GB for the 27 nodes.
+
+The clusters start empty. Patroni's `post_init` creates the service database and runs
+`db/<service>/init.sql` once, on the first primary; the replicas copy it. The volumes are
+`<service>-db-<n>-data`. The single-node volumes from Lab 4 (`<service>-db-data`) are no longer
+used: `docker volume rm` them, or dump and restore their data into the new primary.
+
+### Data warehouse and ETL
+
+`warehouse-db` is a plain Postgres. Every `ETL_INTERVAL_S` (60 s), `warehouse-etl` applies
+[`db/warehouse/etl.sql`](db/warehouse/etl.sql) and runs `CALL etl.run()`:
+
+1. **Extract:** each service database is a `postgres_fdw` server, read through its cluster's
+   replica port (`<service>-db:5433`), so the ETL never loads a primary. Its tables are imported
+   again on every run, so new tables and columns are picked up.
+2. **Load:** every business table is copied as a snapshot into `staging_<service>.<table>`.
+   Idempotency keys, processed-event logs and `password_hash` are left out.
+3. **Transform:** the snapshots are joined across services into a star schema:
+   - `dw.dim_player`: Player plus their Base
+   - `dw.dim_item`, `dw.dim_zombie`, `dw.dim_location`: World's rooms and wings
+   - `dw.fact_craft`
+   - `dw.fact_exam`
+   - `dw.fact_resource`: Resource's ledger, placed in World's rooms
+   - `dw.fact_event`: every service's outbox
+
+   Two report views sit on top: `dw.player_report` and `dw.daily_activity`.
+
+Each source and each table is its own step. A step that fails, for example because a source is down,
+keeps its previous data and is logged in `etl.runs`; the other steps carry on.
+
+```
+docker compose exec warehouse-db psql -U postgres -d warehouse -c 'select * from etl.last_run'
+docker compose exec warehouse-db psql -U postgres -d warehouse -c 'select * from dw.player_report'
+```
+
+`docker-compose.dev.yml` publishes the warehouse on `WAREHOUSE_PORT` (5440) for a SQL client.
+
+### Cache (Redis, consistent hashing)
+
+`redis-0`, `redis-1` and `redis-2` are Valkey shards (the same protocol as Redis). Each runs
+in-memory only, capped at 32 MB. Their clients, the gateway, Resource, Zombie, Exam and World, shard keys across them with **consistent hashing**:
+
+- Every shard owns `CACHE_VNODES` (160) points on a ring of 2^64 positions.
+- A key belongs to the first point clockwise from its hash.
+- Adding or removing a shard moves only about 1/N of the keys. `hash % N` would move about (N-1)/N.
+
+The gateway caches the claims of every verified player token (keyed by the token's SHA-256), so a
+repeated request skips the RS256 verification. `POST /auth/logout` writes a revocation on two shards,
+and the logged-out token is refused from then on until it expires.
+
+A shard that stops answering is skipped, and its keys go to the next shard clockwise. With no shard
+up, every token is verified as before. See the gateway README for details, and
+`curl -H 'X-Internal-Key: changeme' localhost:8080/internal/cache` for how the ring splits keys.
+
+**GET answers** are cached too, by their owners, so calls between services benefit as well: Zombie's
+definitions (300 s, dropped on any write), Resource's balances and newest ledger page (30 s, dropped when a
+write to the player's rows commits, never past the expiry of a hold), Exam's question bank (300 s) and
+player history and achievements (60 s, dropped when the player's exam is graded), and World's whole map
+(300 s, dropped on any change to it, including a wing unlocked by `exam.completed`). Each answer says `X-Cache: hit` or
+`miss` and names its `X-Cache-Shard`. The algorithm, what it guarantees and how it
+differs from Redis Cluster's hash slots: [consistent-hashing.md](docs/consistent-hashing.md).
+
+### Sagas
+
+Changes that span several databases are long-running sagas, coordinated by the gateway, instead of
+two-phase commits. Their state is in `gateway-db` (a Patroni cluster like the others), so a gateway
+that dies mid-saga loses nothing. Endpoints, DTOs and the rules for participants are in the
+[contract](docs/communication.md#sagas).
+
+```
+KEY=$(uuidgen)
+curl -X POST localhost:8080/sagas/spend-for-item -H 'X-Internal-Key: changeme' -H "Idempotency-Key: $KEY" \
+  -H 'Content-Type: application/json' -d '{"playerId":1,"resources":{"wood":2},"itemId":"barricade_kit","quantity":1}'
+curl -H 'X-Internal-Key: changeme' localhost:8080/sagas/$KEY      # every step it tried
+```
+
+- **Started by services:** Crafting's `POST /crafting/crafts` and Base's Kiki reward start
+  `spend-for-item` with the client's `Idempotency-Key` as the saga id, so a retried craft finds the same
+  saga and nothing is spent twice. A refused reserve answers `409 INSUFFICIENT_RESOURCES`, a refused
+  delivery `409 DELIVERY_FAILED` (Kiki: `REWARD_DELIVERY_FAILED`), an undecided saga `202`. The Postman
+  requests `Craft Saga - Latest Sagas` and `Craft Saga - Log` show the saga of the last craft.
+- **Compensation:** an unknown `itemId` makes Player refuse, and the reservation is released (`409`, `compensated`).
+- **Retries:** `docker compose stop player`, start a `tourist-attack`, start Player again within its five tries
+  (about 15 s): the saga completes. Left stopped, what was stolen is refunded.
+- **Crash:** `docker compose kill gateway` mid-saga and start it: the saga goes on when its lease runs out (30 s).
 
 ## Monitoring
 
@@ -601,3 +731,9 @@ is in the [contract](docs/communication.md#log-collection-get-internallogs-and-g
 
 - [Technologies](docs/technologies.md): tech stack per service and the trade-offs behind each choice.
 - [Communication Contract](docs/communication.md): data ownership, endpoints and event payloads across services.
+- [Consistent hashing](docs/consistent-hashing.md): the cache's sharding, and how Redis Cluster does it.
+- [Postman collection](docs/postman/collections/All%20Services): every request of the system in one collection
+  (**All Services**), one folder per service plus Broker, Service Discovery and Operations (logs, metrics,
+  the Lab 5 auth cache and sagas). It is stored in Postman's file format: open `docs/` in Postman (Local View; the
+  workspace is `docs/.postman`) or import the `docs/postman` folder. Run a folder's **Auth (run first)**
+  once: the token is shared by every folder.

@@ -1,0 +1,27 @@
+name: "066 Docker Hub"
+$kind: llm-request
+description: |-
+  Grade 10.
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "55480d0a-7e85-5051-b32a-350b21974c46"
+    value: |-
+      cd global && docker compose config --images
+
+      Every image is on Docker Hub: timurcravtov/gateway:5, player-service:5, game-service:5, broker:4;
+      nevaletik/kahoot-resource-service:5, kahoot-zombie-service:5; inercaso/exam-service:5, world-service:5,
+      service-discovery:4; mixam052/kahoots-base-service:4, kahoots-crafting-service:4.
+      Each repo's lab-release workflow builds on every push to main or a lab* tag, versioned by the highest lab<N> tag.
+    timestamp: 1795700000065
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 66000

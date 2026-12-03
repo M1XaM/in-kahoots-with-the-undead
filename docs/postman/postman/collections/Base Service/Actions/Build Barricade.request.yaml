@@ -1,0 +1,18 @@
+name: Build Barricade
+$kind: http-request
+method: POST
+url: "{{baseUrl}}/base/players/{{playerId}}/barricades"
+headers:
+  - key: Content-Type
+    value: "application/json"
+  - key: Authorization
+    value: "Bearer {{accessToken}}"
+  - key: Idempotency-Key
+    value: "{{$guid}}"
+body:
+  type: json
+  content: |-
+    {
+      "roomId": 2
+    }
+order: 1000

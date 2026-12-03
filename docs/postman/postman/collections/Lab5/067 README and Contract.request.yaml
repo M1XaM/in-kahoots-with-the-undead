@@ -1,0 +1,26 @@
+name: "067 README and Contract"
+$kind: llm-request
+description: |-
+  Grade 10. New endpoints and DTOs.
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "4263fd8c-db56-53e0-b044-ac12ba4216da"
+    value: |-
+      - global/docs/communication.md: Sagas (POST /sagas/{name}, GET /sagas, GET /sagas/{id}, POST /sagas/{id}/retry,
+        SpendForItem, TouristAttack, Saga DTO), Caching table, Resource refund, Exam/World replica reads.
+      - gateway/README.md: Auth cache, /internal/cache, Sagas.
+      - player/README.MD: Idempotency-Key on POST /players/{id}/inventory.
+      - global/README.md: Discovery 4, the cache, the database layer, the warehouse.
+    timestamp: 1795700000066
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 67000

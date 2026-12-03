@@ -1,0 +1,8 @@
+name: Get Action
+$kind: http-request
+method: GET
+url: "{{baseUrl}}/game/sessions/7a90e5f6-0000-4000-8000-000000000001/actions/e3f1e5f6-0000-4000-8000-000000000001"
+headers:
+  - key: Authorization
+    value: "Bearer {{accessToken}}"
+order: 1000

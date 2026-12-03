@@ -1,0 +1,24 @@
+name: "061 Saga - Stop the Primary of gateway-db"
+$kind: llm-request
+description: |-
+  The coordinator's own database is a Patroni cluster too.
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "58984f84-79a0-51c3-bc2c-53e55e09e154"
+    value: |-
+      cd global && docker compose exec gateway-db-0 patronictl list   # note the Leader
+      docker compose stop <the leader>
+      # wait ~10 s
+    timestamp: 1795700000060
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 61000

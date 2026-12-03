@@ -1,0 +1,15 @@
+name: "032 Sharding - Resource Uses the Same Ring"
+$kind: http-request
+description: |-
+  Same algorithm in Python (gateway) and TypeScript (Resource): the key is cached on the shard the gateway's ring names.
+method: GET
+url: "{{baseUrl}}/resources/players/{{lab5PlayerId}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('on the ring owner', () => pm.expect(pm.response.headers.get('X-Cache-Shard')).to.eql(pm.collectionVariables.get('lab5Owner')));
+order: 32000

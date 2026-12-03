@@ -1,0 +1,15 @@
+name: "050 Saga - Nothing Lost After Compensation"
+$kind: http-request
+description: |-
+  The released reservation gave the 3 wood back.
+method: GET
+url: "{{baseUrl}}/resources/players/{{lab5PlayerId}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('wood unchanged', () => pm.expect(pm.response.json().balances.wood).to.eql(Number(pm.collectionVariables.get('lab5Wood')) - 3));
+order: 50000

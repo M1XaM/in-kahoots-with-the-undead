@@ -1,0 +1,16 @@
+name: "10 Zombie DB - Remove the Zombie"
+$kind: data-request
+type: postgres
+description: |-
+  Clean up: deletes the zombie 05 added.
+url: postgresql://localhost:5457/zombie
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+query: |-
+  delete from zombies where name = 'Warehouse Demo Zombie' returning id, name
+settings:
+  mutationsEnabled: true
+order: 10000

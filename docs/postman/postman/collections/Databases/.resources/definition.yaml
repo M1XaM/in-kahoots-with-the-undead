@@ -1,0 +1,71 @@
+$kind: collection
+description: |-
+  Every database of the system as a Postgres request; change the query to look at anything else.
+
+  Each service database is a 3-node Patroni cluster behind an HAProxy: the "primary" request always reaches the current primary (it follows a failover), the "replica" request a streaming replica (read-only). The warehouse is a single Postgres.
+
+  Ports are published by docker-compose.dev.yml only: start the stack with
+  docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+  Primaries are on 5451-5459, replicas on 5461-5469, the warehouse on 5440 (all postgres / qwerty).
+
+  The default query lists every table with its exact row count; the replica column is false on the primary and true on a replica.
+order: 3700
+variables:
+  - key: discoveryUrl
+    value: "http://localhost:8089"
+  - key: baseUrl
+    value: "http://localhost:8080"
+  - key: brokerUrl
+    value: "http://localhost:8091"
+  - key: eventId
+    value: "6f1c0c3e-0001"
+  - key: playerUrl
+    value: "http://localhost:8081"
+  - key: gameUrl
+    value: "http://localhost:8082"
+  - key: accessToken
+    value: ""
+  - key: playerId
+    value: ""
+  - key: username
+    value: ""
+  - key: examId
+    value: ""
+  - key: examSubject
+    value: ""
+  - key: examQuestions
+    value: ""
+  - key: answers
+    value: ""
+  - key: questionId
+    value: ""
+  - key: roomId
+    value: ""
+  - key: wingId
+    value: ""
+  - key: wingName
+    value: ""
+  - key: pointId
+    value: ""
+  - key: zombieId
+    value: ""
+  - key: reservationId
+    value: ""
+  - key: balanceId
+    value: ""
+  - key: ledgerEntryId
+    value: ""
+  - key: baseServiceUrl
+    value: "http://localhost:8087"
+  - key: craftingUrl
+    value: "http://localhost:8088"
+  - key: prometheusUrl
+    value: "http://localhost:9090"
+  - key: grafanaUrl
+    value: "http://localhost:3001"
+  - key: requestId
+    value: ""
+  - key: cacheKey
+    value: ""
+  - key: brokerGrpcUrl
+    value: ""

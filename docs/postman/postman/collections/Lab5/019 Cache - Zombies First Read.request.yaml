@@ -1,0 +1,18 @@
+name: "019 Cache - Zombies First Read"
+$kind: http-request
+description: |-
+  Grade 6. Zombie caches GET /zombies for 300 s on the Valkey shard that owns the key. The first read may be a miss.
+method: GET
+url: "{{baseUrl}}/zombies"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const c = pm.response.headers.get('X-Cache');
+      console.log('X-Cache', c, 'X-Cache-Shard', pm.response.headers.get('X-Cache-Shard'));
+      pm.test('cached answer', () => pm.expect(['hit', 'miss']).to.include(c));
+      pm.collectionVariables.set('lab5ZombieShard', pm.response.headers.get('X-Cache-Shard'));
+order: 19000

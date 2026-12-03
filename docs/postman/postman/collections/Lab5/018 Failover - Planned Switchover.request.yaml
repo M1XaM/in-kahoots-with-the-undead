@@ -1,0 +1,25 @@
+name: "018 Failover - Planned Switchover"
+$kind: llm-request
+description: |-
+  Grade 5, optional. Hand the primary over on purpose (maintenance).
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "a96c21a4-b405-5cfb-bb1e-74f7ccf2a84c"
+    value: |-
+      cd global && docker compose exec player-db-0 patronictl switchover --force
+      docker compose exec player-db-0 patronictl list
+
+      Expected: another node is Leader, TL +1, the old leader is a streaming Replica.
+    timestamp: 1795700000017
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 18000

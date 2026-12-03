@@ -1,0 +1,21 @@
+name: "060 Saga Crash - Restore the Gateway"
+$kind: llm-request
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "c18c95b7-98dd-5d0a-84f3-73090b226cc8"
+    value: |-
+      cd global && docker compose up -d gateway
+      docker rm -f gw2
+    timestamp: 1795700000059
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 60000

@@ -1,0 +1,16 @@
+name: "006 Player Got Resource Balances"
+$kind: http-request
+description: |-
+  Created by Resource from player.registered. If 404, wait 2 s and send again.
+method: GET
+url: "{{baseUrl}}/resources/players/{{lab5PlayerId}}"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+      pm.test('has balances', () => pm.expect(pm.response.json().balances).to.have.property('wood'));
+order: 6000

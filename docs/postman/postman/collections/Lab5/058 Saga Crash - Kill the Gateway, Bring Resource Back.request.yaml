@@ -1,0 +1,25 @@
+name: "058 Saga Crash - Kill the Gateway, Bring Resource Back"
+$kind: llm-request
+description: |-
+  The gateway that started the saga dies mid-saga.
+url: ""
+config:
+  model: ""
+  provider: ""
+settings:
+  streamResponse: true
+systemPrompts: []
+userPrompts:
+  - id: "f8e2a8f8-0791-5ffd-9547-fc9a879665e7"
+    value: |-
+      docker kill global-gateway-1          (not `docker compose kill gateway`: that also kills gw2)
+      cd global && docker compose start resource
+
+      Port 8080 is gone now; the next request goes through the broker, which routes to gw2.
+    timestamp: 1795700000057
+    active: true
+    contentType: text
+mcpConfig: ""
+enabledTools: []
+clientTools: []
+order: 58000

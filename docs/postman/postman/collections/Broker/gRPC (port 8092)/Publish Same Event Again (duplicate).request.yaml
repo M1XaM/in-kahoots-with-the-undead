@@ -1,0 +1,23 @@
+name: Publish Same Event Again (duplicate)
+$kind: grpc-request
+description: 'Run Publish Event first, then this one with the same eventId. Not an error: the ack says duplicate true and the first event is kept.'
+url: "localhost:8092"
+methodPath: broker.v1.Broker.Publish
+methodDescriptor: "CoYCCg9icm9rZXJfdjEucHJvdG8SCWJyb2tlci52MSJwCgVFdmVudBITCgdldmVudElkGAEgASgJQgIQARIQCgR0eXBlGAIgASgJQgIQARITCgd2ZXJzaW9uGAMgASgFQgIQARIWCgpvY2N1cnJlZEF0GAQgASgJQgIQARITCgdwYXlsb2FkGAUgASgMQgIQASI4CgpQdWJsaXNoQWNrEhMKB2V2ZW50SWQYASABKAlCAhABEhUKCWR1cGxpY2F0ZRgCIAEoCEICEAEyPAoGQnJva2VyEjIKB1B1Ymxpc2gSEC5icm9rZXIudjEuRXZlbnQaFS5icm9rZXIudjEuUHVibGlzaEFjaw=="
+message:
+  content: |-
+    {
+      "eventId": "6f1c0c3e-0002",
+      "type": "exam.completed",
+      "version": 1,
+      "occurredAt": "2026-09-09T18:04:11Z",
+      "payload": "eyJzY29yZSI6OX0="
+    }
+metadata:
+  x-internal-key: changeme
+settings:
+  secureConnection: false
+schema:
+  source: file
+  location: proto/broker/v1/broker.proto
+order: 6000

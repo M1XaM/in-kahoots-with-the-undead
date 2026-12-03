@@ -1,0 +1,23 @@
+name: Craft Saga - Latest Sagas
+$kind: http-request
+description: |-
+  The newest spend-for-item sagas the gateway coordinated (Craft Recipe starts one: Resource reserve -> Player add item -> Resource commit). Saves the newest sagaId in the sagaId collection variable for 'Craft Saga - Log'. Internal route: needs X-Internal-Key, not a player token.
+method: GET
+url: "{{baseUrl}}/sagas?name=spend-for-item&limit=5"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      const list = Array.isArray(body) ? body : (body.sagas || body.items || []);
+      if (list.length) {
+        pm.collectionVariables.set('sagaId', list[0].sagaId);
+        console.log('newest saga', list[0].sagaId, list[0].status);
+      } else {
+        console.log('no spend-for-item saga yet: send Craft Recipe first');
+      }
+order: 4000

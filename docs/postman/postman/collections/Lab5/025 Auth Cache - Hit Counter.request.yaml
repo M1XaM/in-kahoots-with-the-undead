@@ -1,0 +1,14 @@
+name: "025 Auth Cache - Hit Counter"
+$kind: http-request
+description: |-
+  auth_cache_lookups_total{result="hit"} counts tokens answered from the cache.
+method: GET
+url: "{{baseUrl}}/metrics"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const m = pm.response.text().match(/auth_cache_lookups_total\{result="hit"\} ([0-9.]+)/);
+      console.log('auth cache hits', m && m[1]);
+      pm.test('hits counted', () => pm.expect(Number(m[1])).to.be.above(0));
+order: 25000

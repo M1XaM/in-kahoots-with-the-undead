@@ -1,0 +1,19 @@
+name: Update Player
+$kind: http-request
+method: PUT
+url: "{{baseUrl}}/players/{{playerId}}"
+headers:
+  - key: Authorization
+    value: "Bearer {{accessToken}}"
+  - key: Content-Type
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "username": "razvan2",
+      "level": 2,
+      "xp": 100,
+      "online": true
+    }
+order: 5000

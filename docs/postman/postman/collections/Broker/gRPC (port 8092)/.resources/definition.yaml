@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  The broker over gRPC (broker.v1.Broker, plaintext, port 8092). The contract is proto/broker/v1/broker.proto, copied from the broker repository. Every call needs the x-internal-key metadata (INTERNAL_KEY, default changeme); a missing or wrong key is UNAUTHENTICATED. Call returns the instance answer with its own HTTP status in CallResponse.status; the broker own refusals are gRPC statuses (see docs/grpc.md in the broker repository). Bytes fields (body, payload) are base64 in the JSON editor.
+order: 7000

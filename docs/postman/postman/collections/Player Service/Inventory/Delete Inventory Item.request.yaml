@@ -1,0 +1,8 @@
+name: Delete Inventory Item
+$kind: http-request
+method: DELETE
+url: "{{baseUrl}}/players/{{playerId}}/inventory/coffee"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+order: 2000

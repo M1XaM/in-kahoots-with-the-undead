@@ -1,13 +1,9 @@
 # Use this workspace to collaborate
 workspace:
-  id: db0c011e-e45b-4c3b-b772-4acf15b66e44
+  id: 4b826f52-08e1-4761-b037-2864de184ebe
 
-localResources:
-  collections:
-    - ../all-services.postman_collection.json
-    - ../broker/broker.postman_collection.json
-    - ../exam-service/exam-service.postman_collection.json
-    - ../resource-service/resource-service.postman_collection.json
-    - ../world-service/world-service.postman_collection.json
-    - ../service-discovery/service-discovery.postman_collection.json
-    - ../zombie-service/zombie-service.postman_collection.json
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/

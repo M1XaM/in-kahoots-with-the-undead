@@ -1,0 +1,30 @@
+name: "051 Saga - Spend More Than Owned"
+$kind: http-request
+description: |-
+  Refused by the first step: nothing to undo.
+method: POST
+url: "{{baseUrl}}/sagas/spend-for-item?wait=10"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+  - key: Content-Type
+    value: "application/json"
+  - key: Idempotency-Key
+    value: "{{$guid}}"
+body:
+  type: json
+  content: |-
+    {
+      "playerId": {{lab5PlayerId}},
+      "resources": {
+        "wood": 100000
+      },
+      "itemId": "coffee",
+      "quantity": 1
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('409 INSUFFICIENT_RESOURCES', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().error.code).to.eql('INSUFFICIENT_RESOURCES'); });
+order: 51000

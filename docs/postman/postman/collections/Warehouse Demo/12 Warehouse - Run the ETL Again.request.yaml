@@ -1,0 +1,17 @@
+name: "12 Warehouse - Run the ETL Again"
+$kind: data-request
+type: postgres
+description: |-
+  Rebuilds dw.* from the sources again: send 08 and 09 after it and they return no rows. Or wait up to 60 s for the scheduled run.
+url: postgresql://localhost:5440/warehouse
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+query: |-
+  call etl.run()
+settings:
+  mutationsEnabled: true
+  queryTimeoutMs: 120000
+order: 12000

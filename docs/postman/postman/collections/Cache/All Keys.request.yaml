@@ -1,0 +1,15 @@
+name: "All Keys"
+$kind: http-request
+description: |-
+  Every key on every shard, with its shard and ttl_s (seconds left; -1 = no expiry). Saves the first key as cacheKey for "Get a Key".
+method: GET
+url: "http://localhost:6390/keys"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+      const keys = pm.response.json().keys;
+      if (keys.length) pm.collectionVariables.set('cacheKey', keys[0].key);
+      console.log(keys.length ? `cacheKey = ${keys[0].key}` : 'the cache is empty: send a cached request first (Lab5 004 then 024, or 019)');
+order: 2000

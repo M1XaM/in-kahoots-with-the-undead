@@ -1,0 +1,16 @@
+name: "046 Saga - Player Side Applied"
+$kind: http-request
+description: |-
+  The item reached the other database.
+method: GET
+url: "{{baseUrl}}/players/{{lab5PlayerId}}/inventory"
+headers:
+  - key: X-Internal-Key
+    value: "changeme"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      console.log(pm.response.text());
+      pm.test('has coffee', () => pm.expect(pm.response.text()).to.include('coffee'));
+order: 46000

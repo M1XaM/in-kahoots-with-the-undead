@@ -1,0 +1,14 @@
+name: "04 Warehouse - dim_item"
+$kind: data-request
+type: postgres
+description: |-
+  The warehouse copy of player-db's items. Same rows as 02.
+url: postgresql://localhost:5440/warehouse
+auth:
+  type: basic
+  credentials:
+    username: postgres
+    password: qwerty
+query: |-
+  select item_id, name, type from dw.dim_item order by item_id
+order: 4000
