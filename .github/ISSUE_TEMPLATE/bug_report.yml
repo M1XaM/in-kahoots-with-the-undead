@@ -1,0 +1,90 @@
+name: Bug report
+description: Something is not working as expected
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: service
+    attributes:
+      label: Affected service(s)
+      description: Pick every service where the problem shows up.
+      multiple: true
+      options:
+        - Gateway
+        - Message Broker
+        - Service Discovery
+        - Player
+        - Game
+        - Exam
+        - World
+        - Zombie
+        - Resource
+        - Base
+        - Crafting
+        - Client
+        - Databases / replication
+        - Data warehouse / ETL
+        - Cache (Redis)
+        - Monitoring / logs
+        - Docker Compose / global repo
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What is not working
+      description: What happens now? Include the status code and response body if there is one.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should happen instead? Link the Communication Contract if it says so.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Requests, Postman folder or commands, in order.
+      placeholder: |
+        1. docker compose up -d
+        2. POST /...
+        3. ...
+    validations:
+      required: true
+
+  - type: input
+    id: endpoint
+    attributes:
+      label: Endpoint or event
+      placeholder: "POST /call/resource/..., or the topic name"
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Image tag(s) of the affected service(s), or the branch and commit.
+      placeholder: "resource-service:1.2.0, or dev @ abc1234"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: >-
+        For example from `GET /logs?service=base,broker&since=15m`. Remove tokens, keys and
+        passwords first.
+      render: shell
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Screenshots, how often it happens, a possible cause or fix.
