@@ -1,0 +1,96 @@
+name: Convention report
+description: A convention is not being followed, or the convention itself is not right
+title: "convention: "
+labels: ["convention"]
+body:
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What is wrong
+      options:
+        - Something does not follow a convention
+        - A convention is wrong or outdated
+        - A convention is unclear
+        - A convention is missing
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Convention area
+      multiple: true
+      options:
+        - API (paths, headers, status codes, payloads)
+        - Events and topics
+        - Data ownership
+        - Logs (GET /internal/logs)
+        - Branch naming
+        - Commit messages
+        - Pull requests and merging
+        - Versioning and releases
+        - Tests and coverage
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: service
+    attributes:
+      label: Affected service(s)
+      multiple: true
+      options:
+        - All / system-wide
+        - Gateway
+        - Message Broker
+        - Service Discovery
+        - Player
+        - Game
+        - Exam
+        - World
+        - Zombie
+        - Resource
+        - Base
+        - Crafting
+        - Client
+        - Global repo
+    validations:
+      required: true
+
+  - type: input
+    id: rule
+    attributes:
+      label: The convention
+      description: >-
+        Link to the rule in the README (GitHub Workflow) or the Communication Contract. Write
+        "none" if it is missing.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What is not right
+      description: What is done or written now? Link the file, line, commit or PR.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Suggested fix
+      description: What should be done, or how the rule should read.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: breaking
+    attributes:
+      label: Would the fix be a breaking API or event change?
+      options:
+        - "No"
+        - "Yes"
+        - Not sure
+    validations:
+      required: true
